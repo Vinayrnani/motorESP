@@ -42,8 +42,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .power-label{font-size:11px;font-weight:700;letter-spacing:.3px;min-width:28px;text-align:right}
 .power-label.on{color:#22c55e}.power-label.off{color:#94a3b8}
 
-body.off-mode .hero,
-body.off-mode .readings,
 body.off-mode .reason-card,
 body.off-mode .test-badge,
 body.off-mode .sticky-ctrl{opacity:.3;pointer-events:none;filter:grayscale(.5)}
@@ -52,28 +50,40 @@ body.off-mode .sticky-ctrl{transform:none}
 .test-badge{display:none;align-items:center;gap:6px;background:#fef3c7;color:#92400e;padding:8px 14px;border-radius:12px;font-size:12px;font-weight:600;margin-bottom:12px;border:1px solid #fde68a}
 .test-badge.on{display:flex}
 
-.hero{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:28px 20px;margin-bottom:16px;text-align:center;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.status-ring{width:100px;height:100px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;position:relative}
-.status-ring::before{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid transparent;transition:border-color .3s}
-.ring-ok .status-ring::before{border-color:#22c55e;box-shadow:0 0 20px rgba(34,197,94,.15)}
-.ring-stop .status-ring::before{border-color:#cbd5e1}
-.ring-warn .status-ring::before{border-color:#f59e0b;box-shadow:0 0 20px rgba(245,158,11,.15)}
-.ring-alarm .status-ring::before{border-color:#ef4444;box-shadow:0 0 20px rgba(239,68,68,.15);animation:pulse-ring 1.5s ease-in-out infinite}
-@keyframes pulse-ring{0%,100%{box-shadow:0 0 20px rgba(239,68,68,.15)}50%{box-shadow:0 0 30px rgba(239,68,68,.3)}}
-.status-icon{font-size:40px;line-height:1}
-.hero-status{font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px}
+.hero{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:20px 16px 16px;margin-bottom:16px;text-align:center;position:relative;overflow:visible;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.hero-ring{position:relative;width:300px;height:300px;margin:0 auto 12px}
+.ring-circle{position:absolute;top:35px;left:35px;width:230px;height:230px;border-radius:50%;border:3px solid #cbd5e1;display:flex;align-items:center;justify-content:flex-start;flex-direction:column;transition:border-color .3s,box-shadow .3s;z-index:1;background:#fff;padding:52px 24px 10px;box-sizing:border-box}
+.ring-ok .ring-circle{border-color:#22c55e;box-shadow:0 0 20px rgba(34,197,94,.1)}
+.ring-stop .ring-circle{border-color:#cbd5e1}
+.ring-warn .ring-circle{border-color:#f59e0b;box-shadow:0 0 20px rgba(245,158,11,.1)}
+.ring-alarm .ring-circle{border-color:#ef4444;box-shadow:0 0 20px rgba(239,68,68,.1);animation:pulse-ring 1.5s ease-in-out infinite}
+.ring-ok .status-icon{color:#22c55e}
+.ring-stop .status-icon{color:#94a3b8}
+.ring-warn .status-icon{color:#f59e0b}
+.ring-alarm .status-icon{color:#ef4444}
+@keyframes pulse-ring{0%,100%{box-shadow:0 0 20px rgba(239,68,68,.1)}50%{box-shadow:0 0 32px rgba(239,68,68,.22)}}
+.status-icon{font-size:26px;line-height:1}
+.hero-status{font-size:14px;font-weight:800;letter-spacing:-.3px;margin-top:2px;white-space:nowrap}
 .hero-status.ok{color:#16a34a}.hero-status.stop{color:#94a3b8}.hero-status.warn{color:#d97706}.hero-status.alarm{color:#dc2626}
-.hero-desc{font-size:13px;color:#64748b;line-height:1.5;max-width:280px;margin:0 auto}
-.voltage-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;margin-top:12px;letter-spacing:.3px}
-.vt-ok{background:#dcfce7;color:#166534}.vt-warn{background:#fef3c7;color:#92400e}.vt-crit{background:#fee2e2;color:#991b1b}.vt-off{background:#f1f5f9;color:#64748b}
-.hero-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.hero-desc{font-size:10px;color:#64748b;line-height:1.3;max-width:110px;margin:2px auto 0}
+.jewel{position:absolute;z-index:2;width:38px;height:38px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2.5px solid;transition:all .3s;background:#fff;cursor:default}
+.jewel-val{font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.jewel-lbl{font-size:7px;font-weight:600;text-transform:uppercase;opacity:.6;line-height:1;margin-top:1px}
+.jewel.j-normal{border-color:#16a34a;color:#16a34a}
+.jewel.j-warn{border-color:#d97706;color:#d97706}
+.jewel.j-crit{border-color:#dc2626;color:#dc2626}
+.jewel.j-off{border-color:#cbd5e1;color:#94a3b8;background:#f8fafc}
+.jewel.volt{left:29px;top:72px}
+.jewel.curr{left:233px;top:72px}
+.jewel.pwr{left:29px;top:190px}
+.jewel.pf{left:233px;top:190px}
+.jewel.timer{left:131px;top:249px;cursor:default}
+.jewel.timer .timer-info{font-size:8px;opacity:.5;cursor:pointer;margin-left:1px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
 .hero-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.3px}
 .ht-sch{background:#dbeafe;color:#1e40af}.ht-retry{background:#ede9fe;color:#5b21b6}.ht-maxrun{background:#fef3c7;color:#92400e}
-
-.readings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.rd{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 8px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.rd-label{font-size:10px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
-.rd-val{font-size:22px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums}
+.ht-meter{background:#1e293b;color:#f1f5f9}
+.readings{display:none}
 
 .reason-card{display:none;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .reason-card.on{display:block}
@@ -84,6 +94,8 @@ body.off-mode .sticky-ctrl{transform:none}
 .rr{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid #f1f5f9}
 .rr:last-child{border-bottom:none}
 .rr span{color:#64748b}.rr b{color:#0f172a;font-variant-numeric:tabular-nums}
+.reason-detail{font-size:12px;color:#64748b;line-height:1.5;padding:2px 0}
+.reason-action{font-size:12px;color:#0f172a;font-weight:600;line-height:1.5;padding:4px 0 0}
 .info-tip{position:relative;display:inline-block;margin-left:4px;cursor:help;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .info-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;font-size:10px;line-height:1.5;font-weight:400;padding:8px 10px;border-radius:8px;white-space:normal;text-align:left;width:max-content;max-width:min(260px,78vw);z-index:20}
 .info-tip:hover .tip{display:block}
@@ -139,26 +151,21 @@ body.off-mode .sticky-ctrl{transform:none}
   <div class="test-badge" id="testBanner">🧪 TEST MODE</div>
 
   <div class="hero ring-stop" id="heroWrap">
-    <div class="status-ring"><span class="status-icon" id="statusIcon">⏸</span></div>
-    <div class="hero-status stop" id="statusBig">OFF</div>
-    <div class="hero-desc" id="statusPlain">Waiting for status…</div>
-    <div class="voltage-tag vt-off" id="voltPill">METER OFFLINE</div>
+    <div class="hero-ring">
+      <div class="jewel volt j-off" id="gVolt"><span class="jewel-val" id="gvVolt">--</span><span class="jewel-lbl">V</span></div>
+      <div class="jewel curr j-off" id="gCurr"><span class="jewel-val" id="gvCurr">--</span><span class="jewel-lbl">A</span></div>
+      <div class="ring-circle"><span class="status-icon" id="statusIcon">&#9889;</span><div class="hero-status stop" id="statusBig">OFF</div><div class="hero-desc" id="statusPlain">Waiting for status...</div></div>
+      <div class="jewel pwr j-off" id="gPwr"><span class="jewel-val" id="gvPwr">--</span><span class="jewel-lbl">W</span></div>
+      <div class="jewel pf j-off" id="gPf"><span class="jewel-val" id="gvPf">--</span><span class="jewel-lbl">PF</span></div>
+      <div class="jewel timer j-off" id="gTimer"><span class="jewel-val" id="gvTimer">--</span><span class="jewel-lbl">RUN<span class="timer-info" id="timerInfo" title="Max run time limit">&#9432;</span></span></div>
+    </div>
     <div class="hero-tags" id="heroTags"></div>
   </div>
 
-  <div class="readings">
-    <div class="rd"><div class="rd-label">Voltage</div><div class="rd-val"><span id="stVolt">--</span></div></div>
-    <div class="rd"><div class="rd-label">Current</div><div class="rd-val"><span id="stCur">--</span></div></div>
-    <div class="rd"><div class="rd-label">Power</div><div class="rd-val"><span id="stPow">--</span></div></div>
-  </div>
-
   <div class="reason-card" id="reasonPanel">
-    <div class="reason-banner rb-info" id="reasonBanner"></div>
-    <div class="rr"><span>Auto restart</span><b id="detRetry">—</b></div>
-    <div class="rr"><span>Retries used</span><b id="detRetriesUsed">—</b></div>
-    <div class="rr"><span>Quick repeats</span><b id="detFast">—</b></div>
-    <div class="rr"><span id="detBlockedLbl">Start blocked</span><b id="detBlocked">—</b></div>
-    <div class="rr" id="sfCausesRow" style="display:none"><span>Start-fail causes <span class="info-tip">ⓘ<span class="tip">Motor did not draw current after the start pulse. Causes: dead contactor coil · blown fuse · seized motor · broken wire</span></span></span><b>check wiring &amp; motor</b></div>
+    <div class="reason-banner rb-warn" id="reasonBanner"></div>
+    <div class="reason-detail" id="reasonDetail"></div>
+    <div class="reason-action" id="reasonAction"></div>
   </div>
 </div>
 
@@ -187,11 +194,12 @@ body.off-mode .sticky-ctrl{transform:none}
 const $=id=>document.getElementById(id);
 let openTipIdx=-1;
 function applyTip(){var tips=document.querySelectorAll('.info-tip');for(var i=0;i<tips.length;i++)tips[i].classList.toggle('tap',i===openTipIdx)}
-const TRIP_PLAIN={2:"Overload — the pump drew too much current",4:"No Water — the pump ran dry",
-  8:"Voltage too high",16:"Voltage too low",64:"Power sensor fault",128:"Pump did not start"};
-const CODE_LBL=['OFF','STARTING · manual','STARTING · schedule','STARTING · physical','STARTING · retry (was manual)','STARTING · retry (was schedule)','STARTING · retry (was physical)','RUNNING · manual','RUNNING · schedule','RUNNING · physical','RUNNING · auto retry (was manual)','RUNNING · auto retry (was schedule)','RUNNING · auto retry (was physical)','RUNNING · merged (was manual)','RUNNING · merged (was physical)','RUNNING · retry after merge (was manual)','RUNNING · retry after merge (was physical)','STOPPING · manual','STOPPING · schedule','STOPPING · max run','TRIPPED · OVERLOAD','TRIPPED · NO WATER','TRIPPED · HIGH VOLTAGE','TRIPPED · LOW VOLTAGE','TRIPPED · PZEM FAULT','TRIPPED · START FAIL'];
-const CAUSES_STARTFAIL='Causes: dead contactor coil · blown fuse · seized motor · broken wire';
-const CODE_TIP=['','Starting — initiated from the app.','Starting — scheduled start time reached.','Starting — started externally (physical switch/relay).','Starting — auto-retry after a trip (was manual).','Starting — auto-retry after a trip (was schedule).','Starting — auto-retry after a trip (was physical).','Running — started from the app.','Running — active schedule window.','Running — started externally (physical switch/relay).','Running — auto-restarted after a trip (was manual).','Running — auto-restarted after a trip (was schedule).','Running — auto-restarted after a trip (was physical).','Running — schedule merged with a manual start.','Running — schedule merged with a physical start.','Running — auto-retry after a trip, continuing a manual run.','Running — auto-retry after a trip, continuing a physical run.','Stopping — stopped from the app.','Stopping — schedule window ended.','Stopping — maximum run time reached.','Tripped — current exceeded the safe limit.','Tripped — no water detected (dry run).','Tripped — line voltage too high.','Tripped — line voltage too low.','Tripped — power meter lost communication.',CAUSES_STARTFAIL];
+const TRIP_PLAIN={Overcurrent:'Pump overload — drew too much current',DryRun:'No water — pump ran dry',
+  OverVoltage:'High voltage — line voltage too high',UnderVoltage:'Low voltage — line voltage too low',
+  PZEMFault:'Sensor fault — power meter lost communication',StartFail:'Start error — motor did not start'};
+const CODE_LBL=['OFF','STARTING · app','STARTING · schedule','STARTING · external switch','STARTING · restart (was app)','STARTING · restart (was schedule)','STARTING · restart (was external)','RUNNING · app','RUNNING · schedule','RUNNING · external switch','RUNNING · auto restart (was app)','RUNNING · auto restart (was schedule)','RUNNING · auto restart (was external)','RUNNING · combined (was app)','RUNNING · combined (was external)','RUNNING · restart after combine (was app)','RUNNING · restart after combine (was external)','STOPPING · app','STOPPING · schedule','STOPPING · max run','TRIPPED · OVERLOAD','TRIPPED · NO WATER','TRIPPED · HIGH VOLTAGE','TRIPPED · LOW VOLTAGE','TRIPPED · SENSOR FAULT','TRIPPED · START ERROR','CONTROL OFF'];
+const CAUSES_STARTFAIL='Possible causes: faulty contactor · blown fuse · stuck motor · broken wire';
+const CODE_TIP=['','Starting — started from the app.','Starting — scheduled start time reached.','Starting — started by external switch.','Starting — auto restart after a safety stop (was app).','Starting — auto restart after a safety stop (was schedule).','Starting — auto restart after a safety stop (was external).','Running — started from the app.','Running — active schedule window.','Running — started by external switch.','Running — auto restarted after a safety stop (was app).','Running — auto restarted after a safety stop (was schedule).','Running — auto restarted after a safety stop (was external).','Running — schedule combined with an app start.','Running — schedule combined with an external start.','Running — auto restart after a safety stop, continuing an app run.','Running — auto restart after a safety stop, continuing an external run.','Stopping — stopped from the app.','Stopping — schedule window ended.','Stopping — maximum run time reached.','Stopped — pump drew too much current.','Stopped — no water detected.','Stopped — line voltage too high.','Stopped — line voltage too low.','Stopped — power sensor lost communication.',CAUSES_STARTFAIL,'Pump control is switched off — meter readings still shown.'];
 let _offlineEl=null, _offlineT=null;
 function setupOffline(){
   _offlineEl=$('offlineToast');
@@ -207,6 +215,9 @@ setupOffline();
 
 $('powerChk').addEventListener('change',()=>{
   const on=$('powerChk').checked;
+  if(!on&&!confirm('Turn off pump control? The pump will stop. If started by the external switch while off, it runs without safety protection.')){
+    $('powerChk').checked=true;return;
+  }
   $('powerLbl').textContent=on?'ON':'OFF';
   $('powerLbl').className='power-label '+(on?'on':'off');
   document.body.classList.toggle('off-mode',!on);
@@ -238,30 +249,44 @@ async function refresh(){
     S=s;pollTime=Date.now();calcTimers(s);
     $('subLine').textContent='v'+s.version+(s.mock?' · TEST':' · '+(s.rssi>-80?'ok':'weak'));
     $('testBanner').classList.toggle('on',s.mock);
-    if(s.pzemValid||s.mock){$('stVolt').textContent=s.voltage.toFixed(0)+' V';$('stCur').textContent=s.current.toFixed(1)+' A';$('stPow').textContent=s.power>=1000?(s.power/1000).toFixed(2)+' kW':s.power.toFixed(0)+' W'}
-    else{$('stVolt').textContent='--';$('stCur').textContent='--';$('stPow').textContent='--'}
 
-    const pill=$('voltPill');
-    if(!s.pzemValid&&!s.mock){pill.style.display='none'}
-    else{pill.style.display='';pill.className='voltage-tag '+({NORMAL:'vt-ok',WARNING:'vt-warn',CRITICAL:'vt-crit'}[s.voltageStatus]||'vt-ok');
-      pill.textContent={NORMAL:'VOLTAGE OK',WARNING:'VOLTAGE HIGH',CRITICAL:'VOLTAGE CRITICAL'}[s.voltageStatus]||s.voltageStatus}
+    const meterOk=s.pzemValid||s.mock;
+    let vClass='j-off',cClass='j-off',wClass='j-off',pClass='j-off';
+    if(meterOk){
+      const v=s.voltage,c=s.current,w=s.power,pf=s.pf;
+      vClass=v<190||v>250?'j-crit':v<195||v>245?'j-warn':'j-normal';
+      cClass=c>12?'j-crit':c>10?'j-warn':'j-normal';
+      wClass=w>2600?'j-crit':w>2000?'j-warn':'j-normal';
+      pClass=pf<0.6?'j-crit':pf<0.85?'j-warn':'j-normal';
+    }
+    $('gvVolt').textContent=meterOk?s.voltage.toFixed(0):'--';
+    $('gvCurr').textContent=meterOk?s.current.toFixed(1):'--';
+    $('gvPwr').textContent=meterOk?(s.power>=1000?(s.power/1000).toFixed(1)+'k':s.power.toFixed(0)):'--';
+    $('gvPf').textContent=meterOk?(s.current>0.5?s.pf.toFixed(2):'--'):'--';
+    const el=s.runElapsed||0;const eh=Math.floor(el/3600),em=Math.floor((el%3600)/60);
+    $('gvTimer').textContent=(s.pumpState==='RUNNING'||s.pumpState==='STARTING')?(eh?eh+'h'+String(em).padStart(2,'0')+'m':em+'m'):'--';
+    $('gVolt').className='jewel volt '+(meterOk?vClass:'j-off');
+    $('gCurr').className='jewel curr '+(meterOk?cClass:'j-off');
+    $('gPwr').className='jewel pwr '+(meterOk?wClass:'j-off');
+    $('gPf').className='jewel pf '+(meterOk?pClass:'j-off');
+    $('gTimer').className='jewel timer '+((s.pumpState==='RUNNING'||s.pumpState==='STARTING')?'j-normal':'j-off');
 
     const big=$('statusBig'),plain=$('statusPlain'),wrap=$('heroWrap'),icon=$('statusIcon');
-    const sc=s.statusCode,scTip=(sc>0&&sc<26)?'<span class="info-tip">ⓘ<span class="tip">'+(CODE_TIP[sc]||'')+'</span></span>':'';
+    const sc=s.statusCode,scTip=(sc>0&&sc<27)?'<span class="info-tip">ⓘ<span class="tip">'+(CODE_TIP[sc]||'')+'</span></span>':'';
     if(s.pumpState==='RUNNING'){big.className='hero-status ok';big.innerHTML=(CODE_LBL[sc]||'RUNNING')+scTip;wrap.className='hero ring-ok';icon.textContent='⚡';plain.textContent='Running normally.'}
     else if(s.pumpState==='STARTING'){big.className='hero-status ok';big.innerHTML=(CODE_LBL[sc]||'STARTING…')+scTip;wrap.className='hero ring-ok';icon.textContent='🔄';plain.textContent='Starting…'}
-    else if(s.pumpState==='TRIPPED'){big.className='hero-status alarm';big.innerHTML=(CODE_LBL[sc]||'SAFETY STOP')+scTip;wrap.className='hero ring-alarm';icon.textContent='⚠';
+    else if(s.pumpState==='TRIPPED'){big.className='hero-status alarm';big.innerHTML=(CODE_LBL[sc]||'SAFETY STOP')+scTip;wrap.className='hero ring-alarm';icon.textContent='⚠\uFE0E';
       const names=(s.tripNames||'').split('|').filter(Boolean);const lines=names.map(n=>TRIP_PLAIN[n]||n).filter(Boolean);
-      plain.textContent=(s.permanentLockout?'PERMANENT LOCKOUT — too many faults.':'Stopped for safety: '+(lines.join('; ')||'a fault')+'. Press RESET, then START.')}
-    else if(s.pumpMode===0){big.className='hero-status stop';big.textContent='OFF';wrap.className='hero ring-stop';icon.textContent='⏸';plain.textContent='Pump is off. Turn power ON, then press START.'}
-    else{big.className='hero-status stop';big.textContent='STOPPED';wrap.className='hero ring-stop';icon.textContent='⏸';
-      plain.textContent=s.maxRunTimeStop?'Stopped: max run time reached.':(!s.pzemValid&&!s.mock)?'Pump is idle. Enable test mode in Settings.':'Pump is idle.'}
+       plain.textContent=(s.permanentLockout?s.fastFaultCount+' failed retries — locked out. Press RESET.':'Stopped for safety: '+(lines.join('; ')||'a fault')+'. Press RESET, then START.')}
+    else if(s.pumpMode===0){big.className='hero-status stop';big.innerHTML=(CODE_LBL[sc]||'CONTROL OFF')+scTip;wrap.className='hero ring-stop';icon.textContent='⏸\uFE0E';plain.textContent='Pump control is off. Switch it ON to start.'}
+    else{big.className='hero-status stop';big.textContent='STOPPED';wrap.className='hero ring-stop';icon.textContent='⏸\uFE0E';
+      plain.textContent=s.maxRunTimeStop?'Stopped: max run time reached.':(!s.pzemValid&&!s.mock)?'Pump is idle. No power meter detected.':'Pump is idle.'}
 
     updateHeroTags(s);
     updateReasonPanel(s);
 
     setPowerUI(s);refreshButtons(s);
-  }catch(e){$('statusPlain').textContent='Cannot reach the controller — retrying…';setBtn($('btnStart'),true,'NO CONNECTION','');setBtn($('btnStop'),true,'NO CONNECTION','')}
+  }catch(e){$('statusPlain').textContent='Cannot reach the pump — retrying…';setBtn($('btnStart'),true,'NO CONNECTION','');setBtn($('btnStop'),true,'NO CONNECTION','')}
 }
 
 function setBtn(btn,disabled,label,cnt){btn.disabled=!!disabled;btn.firstChild.textContent=label;const c=btn.querySelector('.act-sub');c.textContent=cnt||''}
@@ -280,7 +305,7 @@ function refreshButtons(s){
   else if(s.voltageStatus==='CRITICAL'){startMsg='START';startCnt='bad voltage'}
   else if(!s.pzemValid&&!s.mock){startMsg='START';startCnt='NO METER'}
   setBtn($('btnStart'),startMsg!=='',startMsg||'START',startCnt);
-  $('btnStart').title=(startCnt==='RESET NEEDED')?'Safety stop active — press RESET first':'';
+  $('btnStart').title=(startCnt==='RESET NEEDED')?'Safety stop active — press RESET first, then START':'';
   let stopMsg='',stopCnt='',stopDisabled=true;
   if(stopping){stopMsg='STOPPING'}else if(running){if(s.minRunLeft>0){stopMsg='BLOCKED';stopCnt=fmtSec(s.minRunLeft)}else{stopMsg='STOP';stopDisabled=false}}
   else if(starting){stopMsg='STOPPING'}else if(tripped){stopMsg='STOP';stopCnt='safety stop'}else{stopMsg='STOP';stopCnt='pump off'}
@@ -289,27 +314,41 @@ function refreshButtons(s){
 }
 function updateHeroTags(s){
   const tags=[];
-  if(!s.pzemValid&&!s.mock)tags.push('<span class="hero-tag ht-meter">📡 Meter offline <span class="info-tip">ⓘ<span class="tip">Power meter (PZEM 004T) not responding — readings shown as --. Check wiring / RS485 connection.</span></span></span>');
+  if(!s.pzemValid&&!s.mock)tags.push('<span class="hero-tag ht-meter">📡 No power reading <span class="info-tip">ⓘ<span class="tip">Power meter not responding — no readings. Check wiring.</span></span></span>');
+  else if(s.voltageStatus&&s.voltageStatus!=='NORMAL'){
+    const cls=s.voltageStatus==='CRITICAL'?'ht-maxrun':'ht-retry';
+    const lbl=s.voltageStatus==='CRITICAL'?'⚡ VOLTAGE CRITICAL':'⚡ VOLTAGE HIGH';
+    tags.push('<span class="hero-tag '+cls+'">'+lbl+'</span>');
+  }
   if(s.scheduleActive)tags.push('<span class="hero-tag ht-sch">⏰ Schedule</span>');
-  if(s.tripBehavior)tags.push('<span class="hero-tag ht-retry">🔁 Auto Retry</span>');
+  if(s.tripBehavior)tags.push('<span class="hero-tag ht-retry">🔁 Auto Restart</span>');
   if(s.maxRunTimeStop)tags.push('<span class="hero-tag ht-maxrun">⏱ Max Run Time</span>');
-  else if(s.maxRunTime>0&&s.maxRunTimeLeft>0&&(s.pumpState==='RUNNING'||s.pumpState==='STARTING'))tags.push('<span class="hero-tag ht-maxrun">⏱ '+fmtCountdown(s.maxRunTimeLeft)+'</span>');
   $('heroTags').innerHTML=tags.join('');
   applyTip();
 }
 function updateReasonPanel(s){
   const rp=$('reasonPanel');
-  if(s.trips||s.permanentLockout||s.autoRetryIn>0){rp.classList.add('on');
-    const names=(s.tripNames||'NONE').split('|').filter(n=>n!=='NONE');
-    $('reasonBanner').className='reason-banner '+(s.permanentLockout?'rb-danger':'rb-warn');
-    $('reasonBanner').textContent=names.length?('Reason: '+names.map(n=>TRIP_PLAIN[n]||n).join('; ')+(s.permanentLockout?' — LOCKOUT':'')):(s.permanentLockout?'PERMANENT LOCKOUT — press RESET after fixing the fault.':'');
-    $('detRetry').textContent=fmtCountdown(s.autoRetryIn);$('detRetriesUsed').textContent=s.retryCount+' of '+s.maxRetries;
-    $('detFast').textContent=s.fastFaultCount+' of '+s.maxFastFaults;$('detBlockedLbl').textContent='Start blocked';
-    $('detBlocked').textContent=s.startFailBlock>0?fmtCountdown(s.startFailBlock)+' (start-fail)':'not blocked';
-    const sf=names.some(n=>n==='StartFail');
-    $('sfCausesRow').style.display=sf?'flex':'none';
+  if(s.autoRetryIn<=0&&!s.permanentLockout){rp.classList.remove('on');return}
+  rp.classList.add('on');
+  var names=(s.tripNames||'').split(' ').filter(function(n){return n&&n!=='NONE'});
+  var reasons=names.map(function(n){return TRIP_PLAIN[n]||n});
+  var reasonText=reasons.length?reasons.join('; '):'Safety stop detected';
+  if(s.permanentLockout){
+    $('reasonBanner').className='reason-banner rb-danger';
+    $('reasonBanner').textContent=s.fastFaultCount+' Failed restarts — locked out';
+    $('reasonDetail').textContent='The same problem kept happening. Auto restart stopped.';
+    $('reasonAction').textContent='Fix the problem, then press RESET.';
+  }else if(s.autoRetryIn>0){
+    $('reasonBanner').className='reason-banner rb-warn';
+    $('reasonBanner').textContent=reasonText;
+    $('reasonDetail').textContent='Auto-restart in '+fmtCountdown(s.autoRetryIn)+' (attempt '+(s.retryCount+1)+' of '+s.maxRetries+')';
+    $('reasonAction').textContent='Press RESET to restart immediately, or wait.';
+  }else{
+    $('reasonBanner').className='reason-banner rb-warn';
+    $('reasonBanner').textContent=reasonText;
+    $('reasonDetail').textContent='No automatic restart scheduled.';
+    $('reasonAction').textContent='Check the problem, then press RESET.';
   }
-  else{rp.classList.remove('on');$('sfCausesRow').style.display='none'}
 }
 function tickLocal(){
   if(!S.sMs)return;
@@ -321,6 +360,18 @@ function tickLocal(){
 setInterval(refresh,3000);refresh();setInterval(tickLocal,1000);
 document.addEventListener('touchstart',function(e){var t=e.target.closest?e.target.closest('.info-tip'):null;if(t){e.preventDefault();var tips=document.querySelectorAll('.info-tip');for(var i=0;i<tips.length;i++){if(tips[i]===t){openTipIdx=(openTipIdx===i)?-1:i;break}}applyTip()}else{openTipIdx=-1;applyTip()}},{passive:false});
 document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.info-tip'))){openTipIdx=-1;applyTip()}});
+$('timerInfo').addEventListener('click',function(e){
+  e.stopPropagation();
+  var ml=S.maxRunTime||0;
+  var txt=ml>0?('Max run time: '+Math.floor(ml/3600)+'h '+Math.floor((ml%3600)/60)+'m'):'Max run time: disabled';
+  var tip=document.createElement('div');
+  tip.className='timer-popup';
+  tip.innerHTML=txt;
+  tip.style.cssText='position:fixed;bottom:25%;left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;padding:10px 16px;border-radius:10px;font-size:12px;font-weight:600;z-index:100;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+  document.body.appendChild(tip);
+  setTimeout(function(){if(tip.parentNode)tip.parentNode.removeChild(tip)},3000);
+  document.addEventListener('click',function h(){if(tip.parentNode)tip.parentNode.removeChild(tip);document.removeEventListener('click',h)});
+});
 </script>
 </body>
 </html>
@@ -813,14 +864,14 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
       </div>
 
       <div class="card"><h3>🔁 Auto Restart</h3><p class="cardhelp">3 fast repeats = permanent lockout (manual reset only).</p>
-        <div class="field"><label for="autoRetryDelay">Retry delay (s)</label><input type="number" id="autoRetryDelay" min="60" max="3600"></div>
+        <div class="field"><label for="autoRetryDelay">Restart delay (s)</label><input type="number" id="autoRetryDelay" min="60" max="3600"></div>
         <div class="field"><label for="maxRetries">Max retries</label><input type="number" id="maxRetries" min="1" max="10"></div>
-        <div class="check-row"><input type="checkbox" id="tb0"><div><div class="ch-label">Auto-retry after overload</div><div class="ch-help">Recommended for brief blockages.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb1"><div><div class="ch-label">Auto-retry after dry run</div><div class="ch-help">Not recommended — keeps running dry.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb2"><div><div class="ch-label">Auto-retry after high voltage</div><div class="ch-help">Usually a mains issue.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb3"><div><div class="ch-label">Auto-retry after low voltage</div><div class="ch-help">Usually a mains issue.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb4"><div><div class="ch-label">Auto-retry after sensor fault</div><div class="ch-help">Monitoring is blind — risky.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb5"><div><div class="ch-label">Auto-retry after failed start</div><div class="ch-help">Stresses the motor.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb0"><div><div class="ch-label">Auto restart after overload</div><div class="ch-help">Recommended for brief blockages.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb1"><div><div class="ch-label">Auto restart after dry run</div><div class="ch-help">Not recommended — keeps running dry.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb2"><div><div class="ch-label">Auto restart after high voltage</div><div class="ch-help">Usually a mains issue.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb3"><div><div class="ch-label">Auto restart after low voltage</div><div class="ch-help">Usually a mains issue.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb4"><div><div class="ch-label">Auto restart after sensor fault</div><div class="ch-help">Monitoring is blind — risky.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb5"><div><div class="ch-label">Auto restart after failed start</div><div class="ch-help">Stresses the motor.</div></div></div>
       </div>
 
       <div class="card"><h3>📊 Recording</h3>
@@ -990,9 +1041,10 @@ let _offlineEl=null,_offlineT=null;
 (function(){_offlineEl=$('offlineToast');const of=window.fetch;window.fetch=function(){const p=of.apply(this,arguments);p.then(()=>{if(_offlineEl)_offlineEl.style.display='none';if(_offlineT){clearTimeout(_offlineT);_offlineT=null}}).catch(()=>{if(_offlineEl){_offlineEl.style.display='block';if(_offlineT)clearTimeout(_offlineT);_offlineT=setTimeout(()=>{if(_offlineEl)_offlineEl.style.display='none'},8000)}});return p}})();
 let sinceBoot=0,sinceTime=0;
 function hexToBytes(h){const a=[];for(let i=0;i<h.length;i+=2)a.push(parseInt(h.substr(i,2),16));return a}
-const CODE_LBL=['OFF','STARTING · manual','STARTING · schedule','STARTING · physical','STARTING · retry (was manual)','STARTING · retry (was schedule)','STARTING · retry (was physical)','RUNNING · manual','RUNNING · schedule','RUNNING · physical','RUNNING · auto retry (was manual)','RUNNING · auto retry (was schedule)','RUNNING · auto retry (was physical)','RUNNING · merged (was manual)','RUNNING · merged (was physical)','RUNNING · retry after merge (was manual)','RUNNING · retry after merge (was physical)','STOPPING · manual','STOPPING · schedule','STOPPING · max run','TRIPPED · OVERLOAD','TRIPPED · NO WATER','TRIPPED · HIGH VOLTAGE','TRIPPED · LOW VOLTAGE','TRIPPED · PZEM FAULT','TRIPPED · START FAIL'];
-const CODE_CLS=['chip-off','chip-start','chip-start','chip-start','chip-start','chip-start','chip-start','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-stop','chip-stop','chip-stop','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault'];
-const CAUSES_STARTFAIL='Causes: dead contactor coil · blown fuse · seized motor · broken wire';
+const CODE_LBL=['OFF','STARTING · app','STARTING · schedule','STARTING · external switch','STARTING · restart (was app)','STARTING · restart (was schedule)','STARTING · restart (was external)','RUNNING · app','RUNNING · schedule','RUNNING · external switch','RUNNING · auto restart (was app)','RUNNING · auto restart (was schedule)','RUNNING · auto restart (was external)','RUNNING · combined (was app)','RUNNING · combined (was external)','RUNNING · restart after combine (was app)','RUNNING · restart after combine (was external)','STOPPING · app','STOPPING · schedule','STOPPING · max run','TRIPPED · OVERLOAD','TRIPPED · NO WATER','TRIPPED · HIGH VOLTAGE','TRIPPED · LOW VOLTAGE','TRIPPED · SENSOR FAULT','TRIPPED · START ERROR','CONTROL OFF'];
+const CODE_CLS=['chip-off','chip-start','chip-start','chip-start','chip-start','chip-start','chip-start','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-stop','chip-stop','chip-stop','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-off'];
+const CAUSES_STARTFAIL='Possible causes: faulty contactor · blown fuse · stuck motor · broken wire';
+const CODE_TIP=['','Starting — started from the app.','Starting — scheduled start time reached.','Starting — started by external switch.','Starting — auto restart after a safety stop (was app).','Starting — auto restart after a safety stop (was schedule).','Starting — auto restart after a safety stop (was external).','Running — started from the app.','Running — active schedule window.','Running — started by external switch.','Running — auto restarted after a safety stop (was app).','Running — auto restarted after a safety stop (was schedule).','Running — auto restarted after a safety stop (was external).','Running — schedule combined with an app start.','Running — schedule combined with an external start.','Running — auto restart after a safety stop, continuing an app run.','Running — auto restart after a safety stop, continuing an external run.','Stopping — stopped from the app.','Stopping — schedule window ended.','Stopping — maximum run time reached.','Stopped — pump drew too much current.','Stopped — no water detected.','Stopped — line voltage too high.','Stopped — line voltage too low.','Stopped — power sensor lost communication.',CAUSES_STARTFAIL,'Pump control is switched off — meter readings still shown.'];
 function chips(st){
   const cls=CODE_CLS[st]||'chip-off',lbl=CODE_LBL[st]||('CODE '+st);
   let tip='';

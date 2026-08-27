@@ -83,6 +83,8 @@ struct __attribute__((packed)) LogEntry {
 #define SC_TRIPPED_UNDERVOLT         23
 #define SC_TRIPPED_PZEM              24
 #define SC_TRIPPED_STARTFAIL         25
+// CONTROLLER (26)
+#define SC_CONTROLLER_OFF            26
 
 // ============================================
 // GLOBALS

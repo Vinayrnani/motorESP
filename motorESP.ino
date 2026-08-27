@@ -71,13 +71,13 @@ unsigned long VOLTAGE_LOCKOUT = 300000;
 
 float START_SUCCESS_CURRENT = 2.0f;
 unsigned long START_VERIFY_DELAY = 1000;
-unsigned long START_FAIL_BLOCK = 30000;
+unsigned long START_FAIL_BLOCK = 15000;
 
-unsigned long MIN_RUN_TIME = 30000;
-unsigned long MIN_OFF_TIME = 60000;
+unsigned long MIN_RUN_TIME = 15000;
+unsigned long MIN_OFF_TIME = 15000;
 unsigned long MAX_RUN_TIME = 10800000; // 3 hours default, 0 = disabled
 
-unsigned long AUTORETRY_DELAY = 300000;
+unsigned long AUTORETRY_DELAY = 180000;
 uint8_t MAX_RETRIES = 3;
 uint8_t MAX_FAST_FAULTS = 3;
 unsigned long FAST_FAULT_WINDOW = 10000;
@@ -85,8 +85,8 @@ unsigned long FAST_FAULT_WINDOW = 10000;
 unsigned long PZEM_READ_INTERVAL_RUNNING = 1000;
 unsigned long PZEM_READ_INTERVAL_OFF = 5000;
 
-unsigned long LOG_INTERVAL_RUNNING = 10000;
-unsigned long LOG_INTERVAL_OFF = 60000;
+unsigned long LOG_INTERVAL_RUNNING = 5000;
+unsigned long LOG_INTERVAL_OFF = 120000;
 
 // ============================================
 // EEPROM LAYOUT
@@ -499,18 +499,18 @@ void initConfigDefaults() {
   VOLTAGE_LOCKOUT = 300000;
   START_SUCCESS_CURRENT = 2.0f;
   START_VERIFY_DELAY = 1000;
-  START_FAIL_BLOCK = 30000;
-  MIN_RUN_TIME = 30000;
-  MIN_OFF_TIME = 60000;
+  START_FAIL_BLOCK = 15000;
+  MIN_RUN_TIME = 15000;
+  MIN_OFF_TIME = 15000;
   MAX_RUN_TIME = 10800000; // 3 hours
-  AUTORETRY_DELAY = 300000;
+  AUTORETRY_DELAY = 180000;
   MAX_RETRIES = 3;
   MAX_FAST_FAULTS = 3;
   FAST_FAULT_WINDOW = 10000;
   PZEM_READ_INTERVAL_RUNNING = 1000;
   PZEM_READ_INTERVAL_OFF = 5000;
-  LOG_INTERVAL_RUNNING = 10000;
-  LOG_INTERVAL_OFF = 60000;
+  LOG_INTERVAL_RUNNING = 5000;
+  LOG_INTERVAL_OFF = 120000;
   pumpMode = PUMP_MODE_MANUAL;
   tripBehavior = 0;
   retryCount = 0;
@@ -802,8 +802,9 @@ void runStateMachine() {
     }
 
     case ST_TRIPPED: {
-      // Auto-retry after configured delay
-      if (autoRetryAt != 0 && now >= autoRetryAt &&
+      // Auto-retry after configured delay (never while controller is switched off)
+      if (pumpMode != PUMP_MODE_OFF &&
+          autoRetryAt != 0 && now >= autoRetryAt &&
           !permanentLockout && retryCount < MAX_RETRIES) {
         retryCount++;
         saveActiveTrips();
@@ -823,7 +824,7 @@ void runStateMachine() {
 // ============================================
 uint8_t currentStatusCode() {
   switch (pumpState) {
-    case ST_OFF: return SC_OFF;
+    case ST_OFF: return (pumpMode == PUMP_MODE_OFF) ? SC_CONTROLLER_OFF : SC_OFF;
     case ST_STARTING: {
       uint8_t base = SC_STARTING_MANUAL;
       if (lastStartReason == START_REASON_SCHEDULE) base = SC_STARTING_SCHEDULE;
@@ -1120,6 +1121,9 @@ void handleStatus() {
                 ",\"maxRunTimeEnd\":" + String(
                   (pumpState == ST_RUNNING && MAX_RUN_TIME > 0 && (millis() - runStartTime) < MAX_RUN_TIME)
                     ? runStartTime + MAX_RUN_TIME : 0) +
+                ",\"runElapsed\":" + String(
+                  (pumpState == ST_RUNNING && runStartTime > 0 && millis() > runStartTime)
+                    ? (millis() - runStartTime) / 1000 : 0) +
                 ",\"maxRunTimeStop\":" + String(maxRunTimeStop ? 1 : 0) + "}";
 
   server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
@@ -1205,7 +1209,7 @@ void handleControl() {
       int m = server.arg("mode").toInt();
       if (m >= PUMP_MODE_OFF && m <= PUMP_MODE_SCHEDULE) {
         pumpMode = (uint8_t)m;
-        if (pumpMode == PUMP_MODE_OFF) requestStop();
+        if (pumpMode == PUMP_MODE_OFF) { autoRetryAt = 0; requestStop(); }
         saveSettings();
         const char* modeNames[] = {"OFF", "MANUAL", "SCHEDULE"};
         server.send(200, "text/plain", String("Mode set to ") + modeNames[m]);
@@ -1220,7 +1224,7 @@ void handleControl() {
       int s = server.arg("state").toInt();
       if (s == 0 || s == 1) {
         pumpMode = s ? PUMP_MODE_MANUAL : PUMP_MODE_OFF;
-        if (pumpMode == PUMP_MODE_OFF) { for (uint8_t i=0;i<NUM_SCHEDULES;i++) schWasRunning[i]=false; maxRunTimeStop=false; currentStopCode = SC_STOPPING_MANUAL; forceStop(); }
+        if (pumpMode == PUMP_MODE_OFF) { for (uint8_t i=0;i<NUM_SCHEDULES;i++) schWasRunning[i]=false; maxRunTimeStop=false; currentStopCode = SC_STOPPING_MANUAL; autoRetryAt = 0; forceStop(); }
         saveSettings();
         server.send(200, "text/plain", s ? "Power ON" : "Power OFF");
       } else {
@@ -1291,7 +1295,7 @@ void handleSettingsApi() {
       int m = server.arg("pumpMode").toInt();
       if (m >= PUMP_MODE_OFF && m <= PUMP_MODE_SCHEDULE) {
         pumpMode = (uint8_t)m;
-        if (pumpMode == PUMP_MODE_OFF) requestStop();
+        if (pumpMode == PUMP_MODE_OFF) { autoRetryAt = 0; requestStop(); }
       }
     }
     if (server.hasArg("ocRunning")) OC_RUNNING = constrain(server.arg("ocRunning").toFloat(), 1.0f, 30.0f);
