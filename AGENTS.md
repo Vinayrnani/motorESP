@@ -2,6 +2,10 @@
 
 Single-file-hosted Arduino firmware for an ESP8266 submersible pump controller with PZEM 004T power metering, motor protections, flash data logging, web UI, and OTA updates. All HTML/CSS/JS lives inside `web_ui.h` as PROGMEM string literals — edit raw HTML embedded in C.
 
+## Tool Efficiency
+
+Keep model/tool requests to the minimum — excessive round trips exhaust rate and context limits. Pack independent reads, searches, checks, and small actions into a single tool call (parallel calls, or one shell command with several steps) whenever possible. Prefer one batched verification command over a series of sequential ones. Don't split trivial work across multiple calls.
+
 ## Build & Deploy
 
 ```bash
