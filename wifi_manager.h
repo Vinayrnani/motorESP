@@ -18,6 +18,8 @@ DNSServer dnsServer;
 enum WifiState { WF_TRY_SAVED, WF_TRY_DEFAULT, WF_CONNECTED, WF_RECONNECTING, WF_AP };
 WifiState wifiState = WF_TRY_SAVED;
 unsigned long wifiStateTime = 0;
+// Async WiFi scan state: -2 = idle/not scanning, -1 = scan in progress, >=0 = result count ready
+int wifiScanState = -2;
 
 // Non-blocking: starts WiFi async, no delay loops
 void initWiFi() {
@@ -79,32 +81,39 @@ void handleWiFi() {
 
     case WF_AP:
       dnsServer.processNextRequest();
-      // Every 15s scan for known networks
-      if (millis() - wifiStateTime >= 15000) {
-        int n = WiFi.scanNetworks();
-        bool savedFound = false;
-        bool defaultFound = false;
-        for (int i = 0; i < n; i++) {
-          if (WiFi.SSID(i) == wifiSsid) savedFound = true;
-          if (WiFi.SSID(i) == DEFAULT_WIFI_SSID) defaultFound = true;
-        }
-        WiFi.scanDelete();
+      // Every 15s scan for known networks (non-blocking async scan — no WDT starvation)
+      if (wifiScanState == -2 && millis() - wifiStateTime >= 15000) {
+        WiFi.scanNetworks(true);  // async — returns immediately, scans in background
+        wifiScanState = -1;       // scanning in progress
+      } else if (wifiScanState == -1) {
+        int complete = WiFi.scanComplete();
+        if (complete >= 0) {
+          bool savedFound = false;
+          bool defaultFound = false;
+          for (int i = 0; i < complete; i++) {
+            if (WiFi.SSID(i) == wifiSsid) savedFound = true;
+            if (WiFi.SSID(i) == DEFAULT_WIFI_SSID) defaultFound = true;
+          }
+          WiFi.scanDelete();
+          wifiScanState = -2;
 
-        if (savedFound) {
-          dnsServer.stop();
-          WiFi.mode(WIFI_STA);
-          WiFi.begin(wifiSsid, wifiPassword);
-          wifiState = WF_TRY_SAVED;
-          wifiStateTime = millis();
-        } else if (defaultFound) {
-          dnsServer.stop();
-          WiFi.mode(WIFI_STA);
-          WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASSWORD);
-          wifiState = WF_TRY_DEFAULT;
-          wifiStateTime = millis();
-        } else {
-          wifiStateTime = millis(); // reset timer for next scan
+          if (savedFound) {
+            dnsServer.stop();
+            WiFi.mode(WIFI_STA);
+            WiFi.begin(wifiSsid, wifiPassword);
+            wifiState = WF_TRY_SAVED;
+            wifiStateTime = millis();
+          } else if (defaultFound) {
+            dnsServer.stop();
+            WiFi.mode(WIFI_STA);
+            WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASSWORD);
+            wifiState = WF_TRY_DEFAULT;
+            wifiStateTime = millis();
+          } else {
+            wifiStateTime = millis(); // reset timer for next scan
+          }
         }
+        // scanComplete() == -1: still scanning — keep waiting, don't block loop
       }
       break;
   }

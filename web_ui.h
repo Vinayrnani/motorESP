@@ -276,7 +276,7 @@ async function refresh(){
     if(s.pumpState==='RUNNING'){big.className='hero-status ok';big.innerHTML=(CODE_LBL[sc]||'RUNNING')+scTip;wrap.className='hero ring-ok';icon.textContent='⚡';plain.textContent='Running normally.'}
     else if(s.pumpState==='STARTING'){big.className='hero-status ok';big.innerHTML=(CODE_LBL[sc]||'STARTING…')+scTip;wrap.className='hero ring-ok';icon.textContent='🔄';plain.textContent='Starting…'}
     else if(s.pumpState==='TRIPPED'){big.className='hero-status alarm';big.innerHTML=(CODE_LBL[sc]||'SAFETY STOP')+scTip;wrap.className='hero ring-alarm';icon.textContent='⚠\uFE0E';
-      const names=(s.tripNames||'').split('|').filter(Boolean);const lines=names.map(n=>TRIP_PLAIN[n]||n).filter(Boolean);
+      const names=(s.tripNames||'').split(' ').filter(Boolean);const lines=names.map(n=>TRIP_PLAIN[n]||n).filter(Boolean);
        plain.textContent=(s.permanentLockout?s.fastFaultCount+' failed retries — locked out. Press RESET.':'Stopped for safety: '+(lines.join('; ')||'a fault')+'. Press RESET, then START.')}
     else if(s.pumpMode===0){big.className='hero-status stop';big.innerHTML=(CODE_LBL[sc]||'CONTROL OFF')+scTip;wrap.className='hero ring-stop';icon.textContent='⏸\uFE0E';plain.textContent='Pump control is off. Switch it ON to start.'}
     else{big.className='hero-status stop';big.textContent='STOPPED';wrap.className='hero ring-stop';icon.textContent='⏸\uFE0E';
@@ -557,16 +557,19 @@ function decodeLogs(hex,bootFilter){
   return{powers,currents};
 }
 
+const MAX_BOOT_ENTRIES = 2000;  // cap total entries fetched per boot — keeps page size at 200, prevents runaway
+
 async function fetchBootLogs(bootId,count,bootStartMs){
   let all=[],cursorT=0;
-  for(let page=0;page<30;page++){
+  const maxPages=Math.ceil(MAX_BOOT_ENTRIES/count);
+  for(let page=0;page<maxPages && all.length<MAX_BOOT_ENTRIES;page++){
     let url='/data/api?count='+count+'&dir=fromboot&boot='+bootId;
     if(cursorT>0)url+='&time='+cursorT;
     const d=await(await fetch(url)).json();
     if(!d.logs||!d.sentCount)break;
     const raw=hexToBytes(d.logs);
     let lastT=0,matched=0;
-    for(let i=0;i+11<=raw.length;i+=11){
+    for(let i=0;i+11<=raw.length && all.length<MAX_BOOT_ENTRIES;i+=11){
       const b=raw.slice(i,i+11);
       const t=b[0]|(b[1]<<8)|(b[2]<<16)|(b[3]<<24);
       const boot=b[10];

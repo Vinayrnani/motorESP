@@ -76,6 +76,7 @@ static bool pzemReadRegisters(uint8_t *buf, uint8_t len) {
     if (pzemSerial.available()) {
       resp[idx++] = pzemSerial.read();
     }
+    yield();  // feed WDT during blocking PZEM wait
   }
 
   if (idx < 25) return false;  // timeout
@@ -151,6 +152,7 @@ static PZEMData readPZEM() {
       return result;
     }
     delay(50);
+    yield();  // feed WDT between PZEM retries
   }
 
   result.valid = false;

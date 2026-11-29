@@ -150,17 +150,24 @@ void initLogging(uint8_t bootId) {
 
       if (foundIdx == -1) {
         if (bootSessionCount >= bootSessionCapacity) {
-          bootSessionCapacity *= 2;
-          bootSessions = (BootSession*)realloc(bootSessions, bootSessionCapacity * sizeof(BootSession));
+          if (bootSessionCapacity >= 256) {
+            // boot table full — cannot register new boot session
+          } else {
+            bootSessionCapacity *= 2;
+            if (bootSessionCapacity > 256) bootSessionCapacity = 256;
+            bootSessions = (BootSession*)realloc(bootSessions, bootSessionCapacity * sizeof(BootSession));
+          }
         }
-        bootSessions[bootSessionCount].bootId = entry.bootId;
-        bootSessions[bootSessionCount].sector = s;
-        bootSessions[bootSessionCount].offset = o;
-        bootSessions[bootSessionCount].duration = entry.timeSec;
-        bootSessions[bootSessionCount].startUnix = 0;
-        bootSessions[bootSessionCount].totalWh = wh;
-        foundIdx = bootSessionCount;
-        bootSessionCount++;
+        if (bootSessionCount < bootSessionCapacity) {
+          bootSessions[bootSessionCount].bootId = entry.bootId;
+          bootSessions[bootSessionCount].sector = s;
+          bootSessions[bootSessionCount].offset = o;
+          bootSessions[bootSessionCount].duration = entry.timeSec;
+          bootSessions[bootSessionCount].startUnix = 0;
+          bootSessions[bootSessionCount].totalWh = wh;
+          foundIdx = bootSessionCount;
+          bootSessionCount++;
+        }
       } else {
         if (entry.timeSec > bootSessions[foundIdx].duration) {
           bootSessions[foundIdx].duration = entry.timeSec;
@@ -185,16 +192,23 @@ void initLogging(uint8_t bootId) {
   }
   if (curIdx == -1) {
     if (bootSessionCount >= bootSessionCapacity) {
-      bootSessionCapacity = bootSessionCapacity == 0 ? 16 : bootSessionCapacity * 2;
-      bootSessions = (BootSession*)realloc(bootSessions, bootSessionCapacity * sizeof(BootSession));
+      if (bootSessionCapacity >= 256) {
+        // boot table full — cannot register new boot session
+      } else {
+        bootSessionCapacity = bootSessionCapacity == 0 ? 16 : bootSessionCapacity * 2;
+        if (bootSessionCapacity > 256) bootSessionCapacity = 256;
+        bootSessions = (BootSession*)realloc(bootSessions, bootSessionCapacity * sizeof(BootSession));
+      }
     }
-    bootSessions[bootSessionCount].bootId = currentBootId;
-    bootSessions[bootSessionCount].sector = currentSector;
-    bootSessions[bootSessionCount].offset = currentOffset;
-    bootSessions[bootSessionCount].duration = 0;
-    bootSessions[bootSessionCount].startUnix = 0;
-    bootSessions[bootSessionCount].totalWh = 0;
-    bootSessionCount++;
+    if (bootSessionCount < bootSessionCapacity) {
+      bootSessions[bootSessionCount].bootId = currentBootId;
+      bootSessions[bootSessionCount].sector = currentSector;
+      bootSessions[bootSessionCount].offset = currentOffset;
+      bootSessions[bootSessionCount].duration = 0;
+      bootSessions[bootSessionCount].startUnix = 0;
+      bootSessions[bootSessionCount].totalWh = 0;
+      bootSessionCount++;
+    }
   }
 }
 

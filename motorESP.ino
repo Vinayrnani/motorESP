@@ -219,6 +219,7 @@ bool startWasRetry = false;                  // last start came from auto-retry
 bool runIsMerged = false;                    // schedule adopted an already-running pump
 bool prevRunMerged = false;                  // run before the trip was merged (for retry-after-merge codes)
 uint8_t startBlockReason = 0;                // debug: why last startPump() returned false
+bool settingsDirty = false;                  // true when in-memory settings differ from EEPROM
 
 void loadSchedule() {
   for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
@@ -387,6 +388,7 @@ static uint8_t behaviorBitFor(uint8_t tripVal) {
 // EEPROM SETTINGS PERSISTENCE
 // ============================================
 void saveSettings() {
+  if (!settingsDirty) return;  // Item 9: dirty flag — skip EEPROM write if nothing changed
   DeviceSettings settings;
   settings.magic = SETTINGS_MAGIC_VAL;
   settings.pumpMode = pumpMode;
@@ -415,6 +417,7 @@ void saveSettings() {
   settings.fastFaultCount = fastFaultCount;
   EEPROM.put(EEPROM_SETTINGS_MAGIC, settings);
   EEPROM.commit();
+  settingsDirty = false;  // Item 9: cleared after successful write
 }
 
 void saveActiveTrips() {
@@ -430,6 +433,7 @@ void saveActiveTrips() {
 }
 
 void loadSettings() {
+  settingsDirty = false;  // Item 9: in-memory now matches EEPROM
   DeviceSettings settings;
   EEPROM.get(EEPROM_SETTINGS_MAGIC, settings);
   bool sane = (settings.magic == SETTINGS_MAGIC_VAL);
@@ -451,7 +455,9 @@ void loadSettings() {
         && (settings.ocDelay >= 1 && settings.ocDelay <= 60)
         && (settings.dryRunDelay >= 1 && settings.dryRunDelay <= 300)
         && (settings.voltageDelay >= 1 && settings.voltageDelay <= 60)
-        && (settings.ocStartInstant >= 10 && settings.ocStartInstant <= 200);
+        && (settings.ocStartInstant >= 10 && settings.ocStartInstant <= 200)
+        && (settings.preStartCriticalVoltage > settings.preStartWarnVoltage)
+        && (settings.overVoltageThreshold > settings.underVoltageThreshold);
   }
   if (sane) {
     pumpMode = (settings.pumpMode <= PUMP_MODE_SCHEDULE) ? settings.pumpMode : PUMP_MODE_MANUAL;
@@ -546,6 +552,7 @@ void saveWifiCredentials(const char* ssid, const char* password) {
 bool startPump(uint8_t kind) {
   unsigned long now = millis();
   startBlockReason = 0;
+  if (pumpState != ST_OFF) { startBlockReason = 8; return false; }
   if (activeTrips || permanentLockout) { startBlockReason = 1; return false; }
   if (now < startFailBlockUntil) { startBlockReason = 2; return false; }
   if (now < voltageLockUntil) { startBlockReason = 3; return false; }
@@ -628,8 +635,6 @@ void tripPump(uint8_t tripVal) {
   } else {
     autoRetryAt = 0;
   }
-
-  saveActiveTrips();
 }
 
 void resetTrips() {
@@ -644,6 +649,7 @@ void resetTrips() {
   voltageLockUntil = 0;
   startFailBlockUntil = 0;
   maxRunTimeStop = false;
+  startBlockReason = 0;
   lastStartReason = START_REASON_NONE;
   startWasRetry = false;
   runIsMerged = false;
@@ -879,12 +885,14 @@ void handleSchedule() {
     if (pumpState == ST_OFF && !activeTrips && !permanentLockout) {
       bool wasSchRunning = false;
       for (uint8_t i = 0; i < NUM_SCHEDULES; i++) wasSchRunning |= schWasRunning[i];
-      if (!wasSchRunning) powerRestored = false;
+      if (!wasSchRunning) {
+        powerRestored = false;
         if (startPump(START_KIND_SCHEDULE)) {
           for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
             if (schEnabled[i] && isScheduleWindow(i)) schWasRunning[i] = true;
           }
         }
+      }
       } else if (pumpState == ST_RUNNING || pumpState == ST_STARTING) {
         // Schedule merges an existing run: adopt ownership
         if (lastStartReason != START_REASON_SCHEDULE) runIsMerged = true;
@@ -1038,22 +1046,25 @@ String pumpStateName() {
 }
 
 void handleStatus() {
-  unsigned long uptimeSec = millis() / 1000;
+  unsigned long nowMs = millis();  // single snapshot — consistent timestamps (Item 10)
+  unsigned long uptimeSec = nowMs / 1000;
   int days = uptimeSec / 86400;
   int hours = (uptimeSec % 86400) / 3600;
   int mins = (uptimeSec % 3600) / 60;
   int secs = uptimeSec % 60;
-  String uptimeStr = "";
-  if (days > 0) uptimeStr += String(days) + "d ";
-  uptimeStr += String(hours) + "h " + String(mins) + "m " + String(secs) + "s";
+  char uptimeStr[32];
+  if (days > 0) {
+    snprintf(uptimeStr, sizeof(uptimeStr), "%dd %dh %dm %ds", days, hours, mins, secs);
+  } else {
+    snprintf(uptimeStr, sizeof(uptimeStr), "%dh %dm %ds", hours, mins, secs);
+  }
 
-  String voltageStatus = "NORMAL";
+  const char* voltageStatus = "NORMAL";
   if (pzem.valid) {
     if (pzem.voltage >= VOLT_CRITICAL) voltageStatus = "CRITICAL";
     else if (pzem.voltage >= VOLT_WARN) voltageStatus = "WARNING";
   }
 
-  unsigned long nowMs = millis();
   unsigned long minRunEnd = 0;
   if (runStartTime != 0 && (pumpState == ST_RUNNING || pumpState == ST_STARTING) && nowMs >= runStartTime && (nowMs - runStartTime) < MIN_RUN_TIME) {
     minRunEnd = runStartTime + MIN_RUN_TIME;
@@ -1063,68 +1074,56 @@ void handleStatus() {
     minOffEnd = lastStopTime + MIN_OFF_TIME;
   }
 
-  String json = "{\"voltage\":" + String(pzem.voltage) +
-                ",\"current\":" + String(pzem.current) +
-                ",\"power\":" + String(pzem.power) +
-                ",\"energyKwh\":" + String(pzem.energy / 1000.0f, 2) +
-                ",\"frequency\":" + String(pzem.frequency) +
-                ",\"pf\":" + String(pzem.pf) +
-                ",\"pzemValid\":" + String(pzem.valid ? 1 : 0) +
-                ",\"pumpState\":\"" + pumpStateName() + "\"" +
-                ",\"pumpStateRaw\":" + String((int)pumpState) +
-                ",\"statusCode\":" + String(currentStatusCode()) +
-                ",\"pumpMode\":" + String(pumpMode) +
-                ",\"trips\":" + String(activeTrips) +
-                ",\"tripNames\":\"" + statesName(activeTrips) + "\"" +
-                ",\"permanentLockout\":" + String(permanentLockout ? 1 : 0) +
-                ",\"powerRestored\":" + String(powerRestored ? 1 : 0) +
-                ",\"retryCount\":" + String(retryCount) +
-                ",\"fastFaultCount\":" + String(fastFaultCount) +
-                ",\"maxRetries\":" + String(MAX_RETRIES) +
-                ",\"maxFastFaults\":" + String(MAX_FAST_FAULTS) +
-                ",\"voltageStatus\":\"" + voltageStatus + "\"" +
-                ",\"sMs\":" + String(nowMs) +
-                ",\"minRunEnd\":" + String(minRunEnd) +
-                ",\"minOffEnd\":" + String(minOffEnd) +
-                ",\"sfBlockEnd\":" + String(startFailBlockUntil > nowMs ? startFailBlockUntil : 0) +
-                ",\"vLockEnd\":" + String(voltageLockUntil > nowMs ? voltageLockUntil : 0) +
-                ",\"arAt\":" + String((pumpState == ST_TRIPPED && autoRetryAt != 0 && !permanentLockout && autoRetryAt > nowMs) ? autoRetryAt : 0) +
-                ",\"startBlockReason\":" + String(startBlockReason) +
-                ",\"version\":\"" + FIRMWARE_VERSION + "\"" +
-                ",\"uptime\":\"" + uptimeStr + "\"" +
-                ",\"mock\":" + String(useMockPZEM ? 1 : 0) +
-                ",\"heapFree\":" + String(ESP.getFreeHeap()) +
-                ",\"ip\":\"" + WiFi.localIP().toString() + "\"" +
-                ",\"rssi\":" + String(WiFi.RSSI()) +
-                ",\"tunnel\":\"" + String(tunnelStateName()) + "\"" +
-                ",\"tunnelAvail\":" + String((int)tunnelClient.available()) +
-                ",\"tunnelAvailHits\":" + String(sTunnelAvailHits) +
-                ",\"tunnelServed\":" + String(sTunnelServed) +
-                ",\"serverStatus\":" + String(server.currentStatus()) +
-                ",\"lanClientData\":" + String(server.lanHasClientData() ? 1 : 0) +
-                ",\"lanMaxPending\":" + String(server.lanHasMaxPending() ? 1 : 0) +
-                ",\"uptimeSec\":" + String(uptimeSec) +
-                ",\"bootId\":" + String(currentBootId) +
-                ",\"currentSector\":" + String(currentSector) +
-                ",\"startSector\":" + String(startSector) +
-                ",\"batchStartUnix\":" + String(batchStartUnix) +
-                ",\"elapsedSeconds\":" + String(getElapsedSeconds()) +
-                ",\"currentDay\":" + String(getCurrentDay()) +
-                ",\"logsInCurrentBoot\":" + String(logsInCurrentBoot) +
-                ",\"totalLogs\":" + String(getTotalLogs()) +
-                ",\"pumpEnabled\":" + String(pumpMode != PUMP_MODE_OFF ? 1 : 0) +
-                ",\"scheduleActive\":" + String(hasValidTime() && isAnyScheduleWindow() ? 1 : 0) +
-                ",\"timeValid\":" + String(hasValidTime() ? 1 : 0) +
-                ",\"timeUnix\":" + String(hasValidTime() ? (long)time(nullptr) : 0) +
-                ",\"tripBehavior\":" + String(tripBehavior) +
-                ",\"maxRunTime\":" + String(MAX_RUN_TIME / 1000) +
-                ",\"maxRunTimeEnd\":" + String(
-                  (pumpState == ST_RUNNING && MAX_RUN_TIME > 0 && (millis() - runStartTime) < MAX_RUN_TIME)
-                    ? runStartTime + MAX_RUN_TIME : 0) +
-                ",\"runElapsed\":" + String(
-                  (pumpState == ST_RUNNING && runStartTime > 0 && millis() > runStartTime)
-                    ? (millis() - runStartTime) / 1000 : 0) +
-                ",\"maxRunTimeStop\":" + String(maxRunTimeStop ? 1 : 0) + "}";
+  char json[1200];  // fixed buffer — no String concatenation, no heap fragmentation (Item 1)
+  snprintf(json, sizeof(json),
+    "{\"voltage\":%.1f,\"current\":%.1f,\"power\":%.1f,\"energyKwh\":%.2f,"
+    "\"frequency\":%.1f,\"pf\":%.2f,\"pzemValid\":%d,"
+    "\"pumpState\":\"%s\",\"pumpStateRaw\":%d,\"statusCode\":%d,"
+    "\"pumpMode\":%d,\"trips\":%u,\"tripNames\":\"%s\","
+    "\"permanentLockout\":%d,\"powerRestored\":%d,\"retryCount\":%d,"
+    "\"fastFaultCount\":%d,\"maxRetries\":%d,\"maxFastFaults\":%d,"
+    "\"voltageStatus\":\"%s\",\"sMs\":%lu,\"minRunEnd\":%lu,\"minOffEnd\":%lu,"
+    "\"sfBlockEnd\":%lu,\"vLockEnd\":%lu,\"arAt\":%lu,\"startBlockReason\":%d,"
+    "\"version\":\"%s\",\"uptime\":\"%s\",\"mock\":%d,\"heapFree\":%lu,"
+    "\"ip\":\"%s\",\"rssi\":%d,\"tunnel\":\"%s\",\"tunnelAvail\":%d,"
+    "\"tunnelAvailHits\":%d,\"tunnelServed\":%d,\"serverStatus\":%d,"
+    "\"lanClientData\":%d,\"lanMaxPending\":%d,\"uptimeSec\":%lu,\"bootId\":%d,"
+    "\"currentSector\":%d,\"startSector\":%d,\"batchStartUnix\":%lu,"
+    "\"elapsedSeconds\":%lu,\"currentDay\":%d,\"logsInCurrentBoot\":%d,"
+    "\"totalLogs\":%d,\"pumpEnabled\":%d,\"scheduleActive\":%d,\"timeValid\":%d,"
+    "\"timeUnix\":%ld,\"tripBehavior\":%d,\"maxRunTime\":%lu,\"maxRunTimeEnd\":%lu,"
+    "\"runElapsed\":%lu,\"maxRunTimeStop\":%d}",
+    pzem.voltage, pzem.current, pzem.power, pzem.energy / 1000.0f,
+    pzem.frequency, pzem.pf, pzem.valid ? 1 : 0,
+    pumpStateName().c_str(), (int)pumpState, currentStatusCode(),
+    (int)pumpMode, (unsigned int)activeTrips, statesName(activeTrips).c_str(),
+    permanentLockout ? 1 : 0, powerRestored ? 1 : 0, (int)retryCount,
+    (int)fastFaultCount, (int)MAX_RETRIES, (int)MAX_FAST_FAULTS,
+    voltageStatus, nowMs, minRunEnd, minOffEnd,
+    startFailBlockUntil > nowMs ? startFailBlockUntil : 0,
+    voltageLockUntil > nowMs ? voltageLockUntil : 0,
+    (pumpState == ST_TRIPPED && autoRetryAt != 0 && !permanentLockout && autoRetryAt > nowMs) ? autoRetryAt : 0,
+    (int)startBlockReason,
+    FIRMWARE_VERSION, uptimeStr,
+    useMockPZEM ? 1 : 0, (unsigned long)ESP.getFreeHeap(),
+    WiFi.localIP().toString().c_str(), WiFi.RSSI(),
+    tunnelStateName(), (int)tunnelClient.available(),
+    (int)sTunnelAvailHits, (int)sTunnelServed, (int)server.currentStatus(),
+    server.lanHasClientData() ? 1 : 0, server.lanHasMaxPending() ? 1 : 0,
+    uptimeSec, (int)currentBootId,
+    (int)currentSector, (int)startSector, batchStartUnix,
+    getElapsedSeconds(), getCurrentDay(),
+    (int)logsInCurrentBoot, (int)getTotalLogs(),
+    pumpMode != PUMP_MODE_OFF ? 1 : 0,
+    hasValidTime() && isAnyScheduleWindow() ? 1 : 0,
+    hasValidTime() ? 1 : 0,
+    hasValidTime() ? (long)time(nullptr) : 0L,
+    (int)tripBehavior, MAX_RUN_TIME / 1000,
+    (pumpState == ST_RUNNING && MAX_RUN_TIME > 0 && (nowMs - runStartTime) < MAX_RUN_TIME)
+      ? runStartTime + MAX_RUN_TIME : 0,
+    (pumpState == ST_RUNNING && runStartTime > 0 && nowMs > runStartTime)
+      ? (nowMs - runStartTime) / 1000 : 0,
+    maxRunTimeStop ? 1 : 0);
 
   server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   server.send(200, "application/json", json);
@@ -1290,6 +1289,7 @@ String settingsJson() {
 
 void handleSettingsApi() {
   if (server.method() == HTTP_POST || server.args() > 0) {
+    settingsDirty = true;  // Item 9: mark dirty so saveSettings() persists changes
     // Handle settings updates (POST-style)
     if (server.hasArg("pumpMode")) {
       int m = server.arg("pumpMode").toInt();
