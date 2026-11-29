@@ -494,6 +494,7 @@ Two marker types (matching eggubator's `logging.cpp` port):
 | `/control?action=reset` | GET | Reset protection trip |
 | `/settings` | GET | Settings page |
 | `/settings/api` | GET/POST | Settings API (read/write all config) |
+| `/settings` UI | WiFi SSID/password fields | Operator can view and change saved WiFi credentials remotely; change applies after reboot (EEPROM at addr 200) |
 | `/timestamps` | GET/PUT | SAT boot sync |
 | `/ota/check` | GET | Check firmware version vs GitHub |
 | `/ota/apply` | POST | Trigger OTA update |

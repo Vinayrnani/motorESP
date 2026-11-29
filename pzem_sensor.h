@@ -180,7 +180,7 @@ static void setMockRunning() {
 }
 
 static void setMockOff() {
-  mockVoltage = 290.0;
+  mockVoltage = 240.0;
   mockCurrent = 0.0;
   mockPower = 0.0;
   // energy stays (cumulative)

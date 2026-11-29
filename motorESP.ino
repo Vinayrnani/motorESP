@@ -550,7 +550,7 @@ bool startPump(uint8_t kind) {
   if (now < startFailBlockUntil) { startBlockReason = 2; return false; }
   if (now < voltageLockUntil) { startBlockReason = 3; return false; }
   if (powerRestored && kind != START_KIND_MANUAL) { startBlockReason = 4; return false; }
-  if ((now - lastStopTime) < MIN_OFF_TIME) { startBlockReason = 5; return false; }
+  if (lastStopTime && (now - lastStopTime) < MIN_OFF_TIME) { startBlockReason = 5; return false; }
   if (!useMockPZEM && !pzem.valid) { startBlockReason = 6; return false; }
   if (pzem.valid && pzem.voltage >= VOLT_CRITICAL) { startBlockReason = 7; return false; }
 
@@ -689,7 +689,7 @@ void runStateMachine() {
         break;
       }
       if (!startPulsing && now >= verifyAt) {
-        readPZEM();
+        pzem = readPZEM();
         if (pzem.valid && pzem.current >= START_SUCCESS_CURRENT) {
           pumpState = ST_RUNNING;
           runStartTime = now;
@@ -1298,20 +1298,20 @@ void handleSettingsApi() {
         if (pumpMode == PUMP_MODE_OFF) { autoRetryAt = 0; requestStop(); }
       }
     }
-    if (server.hasArg("ocRunning")) OC_RUNNING = constrain(server.arg("ocRunning").toFloat(), 1.0f, 30.0f);
-    if (server.hasArg("ocStartInstant")) OC_START_INSTANT = constrain(server.arg("ocStartInstant").toInt(), 1, 100);
+    if (server.hasArg("ocRunning")) OC_RUNNING = constrain(server.arg("ocRunning").toFloat(), 5.0f, 50.0f);
+    if (server.hasArg("ocStartInstant")) OC_START_INSTANT = constrain(server.arg("ocStartInstant").toInt(), 20, 100);
     if (server.hasArg("ocDelay")) OC_DELAY = (unsigned long)constrain(server.arg("ocDelay").toInt(), 1, 30) * 1000;
-    if (server.hasArg("dryRunCurrent")) DRYRUN_CURRENT = constrain(server.arg("dryRunCurrent").toFloat(), 0.5f, 20.0f);
-    if (server.hasArg("dryRunPower")) DRYRUN_POWER = constrain(server.arg("dryRunPower").toFloat(), 10.0f, 5000.0f);
+    if (server.hasArg("dryRunCurrent")) DRYRUN_CURRENT = constrain(server.arg("dryRunCurrent").toFloat(), 1.0f, 10.0f);
+    if (server.hasArg("dryRunPower")) DRYRUN_POWER = constrain(server.arg("dryRunPower").toFloat(), 100.0f, 2000.0f);
     if (server.hasArg("dryRunDelay")) DRYRUN_DELAY = (unsigned long)constrain(server.arg("dryRunDelay").toInt(), 1, 300) * 1000;
     if (server.hasArg("dryRunActivation")) DRYRUN_ACTIVATION = (unsigned long)constrain(server.arg("dryRunActivation").toInt(), 0, 3600) * 1000;
-    if (server.hasArg("voltOver")) VOLT_OVER_RUN = constrain(server.arg("voltOver").toFloat(), 200.0f, 300.0f);
-    if (server.hasArg("voltUnder")) VOLT_UNDER_RUN = constrain(server.arg("voltUnder").toFloat(), 100.0f, 240.0f);
-    if (server.hasArg("voltWarn")) VOLT_WARN = constrain(server.arg("voltWarn").toFloat(), 200.0f, 300.0f);
-    if (server.hasArg("voltCritical")) VOLT_CRITICAL = constrain(server.arg("voltCritical").toFloat(), 200.0f, 300.0f);
+    if (server.hasArg("voltOver")) VOLT_OVER_RUN = constrain(server.arg("voltOver").toFloat(), 200.0f, 280.0f);
+    if (server.hasArg("voltUnder")) VOLT_UNDER_RUN = constrain(server.arg("voltUnder").toFloat(), 150.0f, 230.0f);
+    if (server.hasArg("voltWarn")) VOLT_WARN = constrain(server.arg("voltWarn").toFloat(), 240.0f, 280.0f);
+    if (server.hasArg("voltCritical")) VOLT_CRITICAL = constrain(server.arg("voltCritical").toFloat(), 250.0f, 300.0f);
     if (server.hasArg("voltageDelay")) VOLTAGE_DELAY = (unsigned long)constrain(server.arg("voltageDelay").toInt(), 1, 60) * 1000;
     if (server.hasArg("voltageLockout")) VOLTAGE_LOCKOUT = (unsigned long)constrain(server.arg("voltageLockout").toInt(), 0, 3600) * 1000;
-    if (server.hasArg("startSuccessCurrent")) START_SUCCESS_CURRENT = constrain(server.arg("startSuccessCurrent").toFloat(), 0.5f, 10.0f);
+    if (server.hasArg("startSuccessCurrent")) START_SUCCESS_CURRENT = constrain(server.arg("startSuccessCurrent").toFloat(), 0.5f, 5.0f);
     if (server.hasArg("startVerifyDelay")) START_VERIFY_DELAY = (unsigned long)constrain(server.arg("startVerifyDelay").toInt(), 1, 10) * 1000;
     if (server.hasArg("startFailBlock")) START_FAIL_BLOCK = (unsigned long)constrain(server.arg("startFailBlock").toInt(), 1, 600) * 1000;
     if (server.hasArg("minRun")) MIN_RUN_TIME = (unsigned long)constrain(server.arg("minRun").toInt(), 10, 300) * 1000;

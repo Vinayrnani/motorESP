@@ -888,6 +888,26 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
     </div></div>
   </div>
 
+  <div class="sec" id="secWifi">
+    <div class="sec-hdr" onclick="toggleSec('secWifi')">
+      <div class="sec-left">
+        <div class="sec-icon" style="background:#e0f2fe;color:#075985">📶</div>
+        <div><div class="sec-title">WiFi Network</div><div class="sec-sub">Saved credentials, applied on restart</div></div>
+      </div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+    </div>
+    <div class="sec-body"><div class="sec-inner">
+
+      <div class="card"><h3>📶 Network credentials</h3>
+        <p class="cardhelp">Saved on the device. Tap <b>Restart to apply</b> below — it saves these fields first, then restarts.</p>
+        <div class="field"><label for="wifiSsid">Network name</label><p class="help">Your WiFi network name. Leave empty to reset to the built-in default network.</p><input type="text" id="wifiSsid" maxlength="32" autocomplete="off" spellcheck="false" disabled></div>
+        <div class="field"><label for="wifiPassword">Password</label><p class="help">Network password. Saved on the device, not sent anywhere else.</p><input type="password" id="wifiPassword" maxlength="64" autocomplete="new-password" disabled></div>
+        <button class="save" id="btnReboot" disabled style="background:linear-gradient(135deg,#0891b2,#0e7490);margin-top:12px;font-size:14px;padding:12px;box-shadow:0 4px 14px rgba(8,145,178,.25)">↻ Restart to apply</button>
+      </div>
+
+    </div></div>
+  </div>
+
   <button class="save" id="btnSave" style="margin-top:4px">💾 SAVE ALL SETTINGS</button>
   <div class="msg" id="msg"></div>
 
@@ -906,12 +926,14 @@ const $=id=>document.getElementById(id);
 let _offlineEl=null,_offlineT=null;
 (function(){_offlineEl=$('offlineToast');const of=window.fetch;window.fetch=function(){const p=of.apply(this,arguments);p.then(()=>{if(_offlineEl)_offlineEl.style.display='none';if(_offlineT){clearTimeout(_offlineT);_offlineT=null}}).catch(()=>{if(_offlineEl){_offlineEl.style.display='block';if(_offlineT)clearTimeout(_offlineT);_offlineT=setTimeout(()=>{if(_offlineEl)_offlineEl.style.display='none'},8000)}});return p}})();
 function toggleSec(id){$(id).classList.toggle('open')}
+let origWifiSsid='',origWifiPassword='';
+async function saveWifi(){const ns=$('wifiSsid').value,np=$('wifiPassword').value;if(ns===origWifiSsid&&np===origWifiPassword)return true;const q=new URLSearchParams();q.append('wifiSsid',ns);q.append('wifiPassword',np);const r=await fetch('/settings/api?'+q.toString(),{method:'POST'});if(r.status!==200)return false;origWifiSsid=ns;origWifiPassword=np;return true}
 const fields=['ocRunning','ocStartInstant','ocDelay','dryRunCurrent','dryRunPower','dryRunDelay','dryRunActivation',
   'voltOver','voltUnder','voltWarn','voltCritical','voltageDelay','voltageLockout',
   'startSuccessCurrent','startVerifyDelay','startFailBlock','minRun','minOff','maxRunTime',
   'autoRetryDelay','maxRetries','logIntervalRunning','logIntervalOff','pzemReadRunning'];
 function syncMockUI(){$('cMockProfile').disabled=!$('cMock').checked;$('cMockProfile').closest('.field').style.opacity=$('cMock').checked?1:.55;$('mockProfileHint').style.display=$('cMock').checked?'none':'block'}
-async function load(){const s=await(await fetch('/settings/api')).json();$('testBanner').style.display=s.mock?'block':'none';$('cMock').checked=s.mock;syncMockUI();fields.forEach(f=>{if($(f))$(f).value=s[f]});
+async function load(){const s=await(await fetch('/settings/api')).json();$('testBanner').style.display=s.mock?'block':'none';$('cMock').checked=s.mock;syncMockUI();fields.forEach(f=>{if($(f))$(f).value=s[f]});origWifiSsid=s.wifiSsid||'';origWifiPassword=s.wifiPassword||'';if($('wifiSsid').disabled){$('wifiSsid').value=origWifiSsid;$('wifiPassword').value=origWifiPassword;$('wifiSsid').disabled=false;$('wifiPassword').disabled=false;$('btnReboot').disabled=false}
   $('tb0').checked=!!(s.tripBehavior&1);$('tb1').checked=!!(s.tripBehavior&2);$('tb2').checked=!!(s.tripBehavior&4);$('tb3').checked=!!(s.tripBehavior&8);$('tb4').checked=!!(s.tripBehavior&16);$('tb5').checked=!!(s.tripBehavior&32);
   for(let i=0;i<3;i++){
     $('sch'+i+'Enabled').checked=!!s['sch'+i+'Enabled'];
@@ -935,8 +957,14 @@ $('btnSave').onclick=async()=>{const bad=fields.filter(f=>{const el=$(f);if(!el|
     const sp=$('sch'+i+'Stop').value.split(':');p.append('sch'+i+'StopH',parseInt(sp[0]||0));p.append('sch'+i+'StopM',parseInt(sp[1]||0));
     let days=0;document.querySelectorAll('.days-row[data-sch="'+i+'"] .day-chip.active').forEach(c=>days|=parseInt(c.dataset.bit));p.append('sch'+i+'Days',days||0x7F);
   }
-  try{const r=await fetch('/settings/api?'+p.toString(),{method:'POST'});feed(r.status===200?'✓ Settings saved':'✗ Save failed ('+r.status+')',r.status===200?'good':'bad');$('testBanner').style.display=$('cMock').checked?'block':'none'}
-  catch(e){feed('✗ Save failed — unreachable','bad')}btn.disabled=false;btn.textContent='💾 SAVE ALL SETTINGS'};
+  const wc=$('wifiSsid').value!==origWifiSsid||$('wifiPassword').value!==origWifiPassword;
+  try{
+    const r=await fetch('/settings/api?'+p.toString(),{method:'POST'});if(r.status!==200)throw 1;
+    if(!(await saveWifi()))throw 2;
+    if($('wifiSsid').value==='')await load();
+    feed(wc?'✓ Settings & WiFi saved (restart to apply)':'✓ Settings saved','good');$('testBanner').style.display=$('cMock').checked?'block':'none'
+  }
+  catch(e){feed(e===2?'⚠ Settings saved, WiFi save failed — retry':'✗ Save failed — unreachable or invalid','bad')}btn.disabled=false;btn.textContent='💾 SAVE ALL SETTINGS'};
 $('cMock').addEventListener('change',()=>{syncMockUI();feed($('cMock').checked?'Test readings ON on save':'Test readings OFF on save')});
 $('cMockProfile').addEventListener('change',()=>{fetch('/settings/api?mockProfile='+$('cMockProfile').value,{method:'POST'}).then(()=>feed('✓ Profile applied','good'));$('cMock').checked=true;syncMockUI();$('testBanner').style.display='block'});
 const bcd=$('btnClearData');bcd.onclick=()=>{if(bcd.dataset.armed==='1'){bcd.dataset.armed='0';bcd.textContent='🗑 Clear History (restarts)';fetch('/settings/clear').then(()=>feed('Erasing…'));return}bcd.dataset.armed='1';bcd.textContent='⚠ TAP AGAIN to confirm';bcd.classList.add('danger-arm');clearTimeout(bcd._t);bcd._t=setTimeout(()=>{bcd.dataset.armed='0';bcd.textContent='🗑 Clear History (restarts)';bcd.classList.remove('danger-arm')},5000)};
@@ -944,6 +972,7 @@ const bdf=$('btnDefaults');bdf.onclick=async()=>{if(bdf.dataset.armed!=='1'){bdf
   bdf.dataset.armed='0';bdf.textContent='↺ Reset to Defaults';bdf.classList.remove('danger-arm');
   try{const r=await fetch('/settings/api?action=defaults',{method:'POST'});if(!r.ok)throw 0;feed('✓ Reset to defaults','good');load()}catch(e){feed('✗ Failed','bad')}};
 document.querySelectorAll('.days-row').forEach(row=>{row.querySelectorAll('.day-chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('active')))});
+const brb=$('btnReboot');brb.onclick=async()=>{if(brb.dataset.armed!=='1'){brb.dataset.armed='1';brb.textContent='⚠ TAP AGAIN to restart';brb.classList.add('danger-arm');clearTimeout(brb._t);brb._t=setTimeout(()=>{brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm')},5000);return}brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm');try{if(!(await saveWifi())){feed('✗ WiFi save failed — not restarting','bad');return}feed('↻ Saved — restarting…');await fetch('/reboot')}catch(e){feed('✗ Save failed — not restarting','bad')}};
 load();
 </script>
 </body>
