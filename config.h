@@ -13,9 +13,9 @@
 // D1=GPIO5, D2=GPIO4, D4=GPIO2, D7=GPIO13 are all safe output pins
 // D3=GPIO0 is a BOOT STRAP pin — must be HIGH at boot, NOT used for relay
 
-#define RELAY_START1 D1    // CH1 NO — START #1 (series with CH3)
+#define RELAY_START1 D1    // CH1 NO — START (single start relay)
 #define RELAY_STOP   D2    // CH2 NC — STOP (breaks contactor coil circuit)
-#define RELAY_START2 D4    // CH3 NO — START #2 (series with CH1)
+#define RELAY_START2 D4    // CH3 NO — unused, held OFF
 #define RELAY_SPARE  D7    // CH4 — spare output
 
 #define PZEM_TX_PIN D5      // SoftwareSerial TX → PZEM RX (GPIO14)
@@ -27,9 +27,9 @@
 // Standard 5V relay modules are ACTIVE LOW
 // digitalWrite(pin, LOW) = relay ON (closes NO / opens NC)
 // digitalWrite(pin, HIGH) = relay OFF (opens NO / closes NC)
-// Pulse duration: 500ms (contactor self-latches via AUX)
+// Pulse duration: 300ms (contactor self-latches via AUX)
 
-#define PULSE_DURATION 500  // ms — both START and STOP pulses
+#define PULSE_DURATION 300  // ms — both START and STOP pulses
 
 // ============================================
 // DEFAULT PROTECTION THRESHOLDS
@@ -58,14 +58,14 @@ extern unsigned long VOLTAGE_LOCKOUT;   // 300000ms — 5min lockout after volta
 // Start failure detection
 extern float START_SUCCESS_CURRENT;     // 2.0A — min current for successful start
 extern unsigned long START_VERIFY_DELAY; // 1000ms — wait after pulse before checking
-extern unsigned long START_FAIL_BLOCK;   // 30000ms — block retry after start failure
+extern unsigned long START_FAIL_BLOCK;   // 15000ms — block retry after start failure
 
 // Timing protection
-extern unsigned long MIN_RUN_TIME;      // 30000ms
-extern unsigned long MIN_OFF_TIME;      // 60000ms
+extern unsigned long MIN_RUN_TIME;      // 15000ms
+extern unsigned long MIN_OFF_TIME;      // 15000ms
 
 // Auto-retry
-extern unsigned long AUTORETRY_DELAY;   // 300000ms (5 minutes)
+extern unsigned long AUTORETRY_DELAY;   // 180000ms (3 minutes)
 extern uint8_t MAX_RETRIES;             // 3
 extern uint8_t MAX_FAST_FAULTS;         // 3 — consecutive fast faults = permanent lockout
 extern unsigned long FAST_FAULT_WINDOW; // 10000ms — fault within this = fast fault
@@ -78,8 +78,8 @@ extern unsigned long PZEM_READ_INTERVAL_OFF;      // 5000ms
 #define PZEM_BAUD 9600
 
 // Logging intervals
-extern unsigned long LOG_INTERVAL_RUNNING;  // 10000ms
-extern unsigned long LOG_INTERVAL_OFF;      // 60000ms
+extern unsigned long LOG_INTERVAL_RUNNING;  // 5000ms
+extern unsigned long LOG_INTERVAL_OFF;      // 120000ms
 
 // Network
 #define AP_SSID "motorESP"

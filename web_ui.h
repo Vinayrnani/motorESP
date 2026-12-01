@@ -87,12 +87,12 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .hero-desc{font-size:clamp(10px,2.8vw,11px);color:var(--muted);line-height:1.35;max-width:88%;margin:3px auto 0}
 .jewel{position:absolute;z-index:2;width:clamp(39px,16.5%,50px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid;transition:all .3s;background:#fff;cursor:default;transform:translate(-50%,-50%);box-shadow:0 4px 10px -4px rgba(16,32,44,.3)}
 .jewel-val{font-size:clamp(11px,3.5vw,14px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.jewel-lbl{font-size:clamp(7px,2.3vw,9px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.72;line-height:1;margin-top:2px}
-.jewel.j-normal{border-color:var(--ok);color:var(--ok)}
-.jewel.j-warn{border-color:#d97706;color:#b45309}
-.jewel.j-crit{border-color:var(--danger);color:var(--danger)}
-.jewel.j-off{border-color:#c7d5dc;color:#718396;background:#f6f9fa}
-.jewel.j-na{border-color:#cbd5e1;color:#94a3b8;background:#f8fafc}
+.jewel-lbl{font-size:clamp(7px,2.3vw,9px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.85;line-height:1;margin-top:2px}
+.jewel.j-normal{border-color:#16a34a;background:#ecfdf5;color:#166534}
+.jewel.j-warn{border-color:#d97706;background:#fffbeb;color:#92400e}
+.jewel.j-crit{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+.jewel.j-off{border-color:#cbd5e1;background:#f1f5f9;color:#475569}
+.jewel.j-na{border-color:#cbd5e1;background:#f1f5f9;color:#64748b}
 .jewel.volt{left:16.8%;top:30.8%}
 .jewel.curr{left:83.2%;top:30.8%}
 .jewel.pwr{left:16.8%;top:69.2%}
@@ -248,7 +248,7 @@ body.ct-open{overflow:hidden}
       <div class="jewel curr j-off" id="gCurr"><span class="jewel-val" id="gvCurr">--</span><span class="jewel-lbl">Amps</span></div>
       <div class="ring-circle"><span class="status-icon" id="statusIcon">&#9889;</span><div class="hero-status stop" id="statusBig">Off</div><div class="hero-desc" id="statusPlain">Getting the latest readings…</div></div>
       <div class="jewel pwr j-off" id="gPwr" title="Power being used"><span class="jewel-val" id="gvPwr">--</span><span class="jewel-lbl">Watts</span></div>
-      <div class="jewel pf j-off" id="gPf"><span class="jewel-val" id="gvPf">--</span><span class="jewel-lbl">Quality</span></div>
+      <div class="jewel pf j-off" id="gPf" title="Power factor"><span class="jewel-val" id="gvPf">--</span><span class="jewel-lbl">PF</span></div>
       <div class="jewel timer j-off" id="gTimer" title="Run time"><span class="jewel-val" id="gvTimer">--</span><span class="jewel-lbl">Run<span class="timer-info" id="timerInfo" title="Longest allowed run time">&#9432;</span></span></div>
     </div>
     <div class="hero-tags" id="heroTags"></div>
