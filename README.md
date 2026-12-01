@@ -7,7 +7,7 @@ ESP8266-based submersible pump automation controller with PZEM 004T power meteri
 ### Components
 - **ESP8266 NodeMCU** — main controller
 - **PZEM 004T V4.0 (100A)** — voltage / current / power / energy / PF / frequency (Modbus-RTU 9600)
-- **4-channel 5V relay module** (active LOW) — START1, STOP, START2, SPARE
+- **4-channel 5V relay module** (active LOW) — START, STOP, SPARE, SPARE
 - **240VAC coil contactor** with AUX self-latch — carries the pump load
 - **GREEN (NO) / RED (NC) push buttons** — physical start / stop
 - **HLK-PM01** — 5V supply (1A min) for ESP + relays
@@ -15,14 +15,14 @@ ESP8266-based submersible pump automation controller with PZEM 004T power meteri
 ### Pin Mapping
 | Pin | Device | Function |
 |-----|--------|----------|
-| D1 (GPIO5) | Relay CH1 (NO) | START1 — start pulse |
+| D1 (GPIO5) | Relay CH1 (NO) | START — start pulse |
 | D2 (GPIO4) | Relay CH2 (NC) | STOP — breaks coil (stop pulse) |
-| D4 (GPIO2) | Relay CH3 (NO) | START2 — start pulse (series with CH1) |
+| D4 (GPIO2) | Relay CH3 (NO) | Unused — kept OFF |
 | D7 (GPIO13) | Relay CH4 | SPARE |
 | D5 (GPIO14) | PZEM TX → D5 | Modbus TX |
 | D6 (GPIO12) | PZEM RX ← D6 | Modbus RX |
 
-**All relays are PULSE type, 500ms.** CH1 + CH3 are wired in **series** for START (both must close). CH2 (NC) sits in series with the contactor coil for STOP. Relays are **active LOW**: `digitalWrite(pin, HIGH)` = relay OFF, `LOW` = ON. Getting this wrong can overheat or damage hardware.
+**All relays are PULSE type, 300ms.** CH1 alone closes for START. CH2 (NC) sits in series with the contactor coil for STOP. Relays are **active LOW**: `digitalWrite(pin, HIGH)` = relay OFF, `LOW` = ON. Getting this wrong can overheat or damage hardware.
 
 PZEM: voltage terminals L&N BEFORE the contactor (always powered → pre-start voltage check possible); CT clamps the live wire to the contactor. Max readable voltage 260V (site runs 240V loaded / 290V no-load — high voltage only drives warnings, never measurement destruction).
 

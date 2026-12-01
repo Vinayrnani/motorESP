@@ -32,14 +32,14 @@ rm -rf build/.cache   # stale-cache bug: source edits sometimes not picked up �
 
 | Component | Pin | Active | Note |
 |-----------|-----|--------|------|
-| START1 relay | D1 (GPIO5) | LOW = CLOSE | CH1 NO, pulse 500ms |
-| STOP relay | D2 (GPIO4) | LOW = CLOSE | CH2 NC, breaks coil, pulse 500ms |
-| START2 relay | D4 (GPIO2) | LOW = CLOSE | CH3 NO, in SERIES with CH1 |
+| START relay | D1 (GPIO5) | LOW = CLOSE | CH1 NO, pulse 300ms |
+| STOP relay | D2 (GPIO4) | LOW = CLOSE | CH2 NC, breaks coil, pulse 300ms |
+| START2 relay | D4 (GPIO2) | LOW = CLOSE | CH3 NO, unused — kept OFF |
 | SPARE relay | D7 (GPIO13) | LOW = CLOSE | CH4 unused |
 | PZEM TX | D5 (GPIO14) | — | SoftwareSerial 9600 |
 | PZEM RX | D6 (GPIO12) | — | SoftwareSerial 9600 |
 
-**Relays are active LOW.** `digitalWrite(pin, HIGH)` = relay OFF (open), `LOW` = ON (closed). CH1+CH3 both must close for START. CH2 is NC and sits in series with the contactor coil — its pulse opens the circuit = STOP. All relays pulse 500ms, never latched by firmware. Getting polarity wrong can weld contactor contacts or leave the pump running.
+**Relays are active LOW.** `digitalWrite(pin, HIGH)` = relay OFF (open), `LOW` = ON (closed). CH1 alone closes for START. CH2 is NC and sits in series with the contactor coil — its pulse opens the circuit = STOP. All relays pulse 300ms, never latched by firmware. Getting polarity wrong can weld contactor contacts or leave the pump running.
 
 Network: mDNS `motorESP.local`, static IP ends in `.72`. AP fallback SSID `motorESP` (after 20s) with DNS captive portal, rescans every 15s.
 
@@ -112,13 +112,13 @@ WF_CONNECTED ← (auto-reconnect) → WF_RECONNECTING (15s grace)   scan every 1
 ## Pump State Machine (motorESP.ino)
 
 ```
-OFF → ST_STARTING (start pulse 500ms) → verify (1s, fresh readPZEM()) → RUNNING (current ≥ 2A)
+OFF → ST_STARTING (start pulse 300ms) → verify (1s, fresh readPZEM(); if ~0A, one more read 1s later) → RUNNING (current ≥ 2A)
 RUNNING/STARTING → any protection → ST_TRIPPED (all relays released)
 ST_TRIPPED → auto-retry timer (300s, ≤3) or manual reset → OFF
 RUNNING → ST_STOPPING (stop pulse) → OFF
 ```
 
-- Relays: `relaysOff()` all HIGH; `fireStartPulse()` CH1+CH3 LOW; `fireStopPulse()` CH2 LOW.
+- Relays: `relaysOff()` all HIGH; `fireStartPulse()` CH1 LOW; `fireStopPulse()` CH2 LOW.
 - **Interlock for START** (startPump): no active trip/permanent lockout, not in start-fail block, not in voltage lockout, min-off elapsed, PZEM valid (or mock), voltage < VOLT_CRITICAL. Manual start bypasses power-restored flag; AUTO/OFF mode never restarts after power restoration.
 - **External manual start**: pump OFF + PZEM current ≥ 2A → auto-state RUNNING (physical GREEN equivalent), clears powerRestored.
 - **External manual stop**: pump RUNNING + current < 0.5A for 1.5s → OFF.
@@ -244,6 +244,6 @@ archive/            # Legacy eggubator files (reference only)
 - dryRunCurrent 1-10A · dryRunPower 100-2000W · dryRunDelay 1-300s · dryRunActivation 0-3600s
 - voltOver 200-280V · voltUnder 150-230V · voltWarn 240-280V · voltCritical 250-300V · voltageDelay 1-60s · voltageLockout 0-3600s
 - startSuccessCurrent 0.5-5A · startVerifyDelay 1-10s · startFailBlock 1-600s
-- minRun 10-300s · minOff 10-600s
+- minRun 2-300s · minOff 2-600s
 - autoRetryDelay 60-3600s · maxRetries 1-10 · maxFastFaults 1-10 · fastFaultWindow 5-60s
 - logIntervalRunning 5-60s · logIntervalOff 30-600s · pzemReadRunning 1-5s · pzemReadOff 1-10s

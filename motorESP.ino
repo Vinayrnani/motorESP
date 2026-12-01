@@ -70,6 +70,7 @@ unsigned long VOLTAGE_DELAY = 3000;
 unsigned long VOLTAGE_LOCKOUT = 300000;
 
 float START_SUCCESS_CURRENT = 2.0f;
+const float NEAR_ZERO_CURRENT_A = 0.1f;  // no load seen by the CT
 unsigned long START_VERIFY_DELAY = 1000;
 unsigned long START_FAIL_BLOCK = 15000;
 
@@ -147,6 +148,7 @@ struct DeviceSettings {
   uint8_t ocStartInstant;            // A
   uint32_t batchStartUnix;
   uint8_t fastFaultCount;
+  uint8_t ctMissing;                // 0=normal checks, 1=current clamp not connected -> button-only
 };
 
 // ============================================
@@ -179,6 +181,10 @@ unsigned long pulseStart = 0;
 bool startPulsing = false;
 bool stopPulsing = false;
 unsigned long verifyAt = 0;
+bool startVerifySecond = false;
+bool ctCheckPending = false;  // operator asked: is the current clamp connected? (transient)
+bool ctMissing = false;       // persisted: current clamp not connected -> button-only mode
+bool startedWithoutMeter = false; // current run started with no valid PZEM meter
 
 // Debounce accumulators
 unsigned long ocViolSince = 0;
@@ -358,7 +364,6 @@ void relaysOff() {
 
 void fireStartPulse() {
   digitalWrite(RELAY_START1, LOW);
-  digitalWrite(RELAY_START2, LOW);
   pulseStart = millis();
   startPulsing = true;
 }
@@ -415,6 +420,7 @@ void saveSettings() {
   settings.ocStartInstant = (uint8_t)OC_START_INSTANT;
   settings.batchStartUnix = batchStartUnix;
   settings.fastFaultCount = fastFaultCount;
+  settings.ctMissing = ctMissing ? 1 : 0;
   EEPROM.put(EEPROM_SETTINGS_MAGIC, settings);
   EEPROM.commit();
   settingsDirty = false;  // Item 9: cleared after successful write
@@ -450,8 +456,8 @@ void loadSettings() {
         && (settings.logIntervalOff >= 1 && settings.logIntervalOff <= 600)
         && (settings.autoRetryDelay >= 30 && settings.autoRetryDelay <= 7200)
         && (settings.maxRetries >= 1 && settings.maxRetries <= 10)
-        && (settings.minRunTime >= 5 && settings.minRunTime <= 600)
-        && (settings.minOffTime >= 5 && settings.minOffTime <= 1200)
+        && (settings.minRunTime >= 2 && settings.minRunTime <= 600)
+        && (settings.minOffTime >= 2 && settings.minOffTime <= 1200)
         && (settings.ocDelay >= 1 && settings.ocDelay <= 60)
         && (settings.dryRunDelay >= 1 && settings.dryRunDelay <= 300)
         && (settings.voltageDelay >= 1 && settings.voltageDelay <= 60)
@@ -460,7 +466,7 @@ void loadSettings() {
         && (settings.overVoltageThreshold > settings.underVoltageThreshold);
   }
   if (sane) {
-    pumpMode = (settings.pumpMode <= PUMP_MODE_SCHEDULE) ? settings.pumpMode : PUMP_MODE_MANUAL;
+    pumpMode = (settings.pumpMode == PUMP_MODE_SCHEDULE) ? PUMP_MODE_SCHEDULE : PUMP_MODE_MANUAL;
     activeTrips = settings.activeTrips;
     tripBehavior = settings.tripBehavior;
     OC_RUNNING = settings.overcurrentThreshold / 10.0f;
@@ -484,6 +490,7 @@ void loadSettings() {
     OC_START_INSTANT = settings.ocStartInstant;
     batchStartUnix = settings.batchStartUnix;
     fastFaultCount = settings.fastFaultCount;
+    ctMissing = settings.ctMissing == 1 ? 1 : 0;  // old EEPROM byte may be unset
   } else {
     initConfigDefaults();
   }
@@ -513,6 +520,7 @@ void initConfigDefaults() {
   MAX_RETRIES = 3;
   MAX_FAST_FAULTS = 3;
   FAST_FAULT_WINDOW = 10000;
+  ctMissing = false;
   PZEM_READ_INTERVAL_RUNNING = 1000;
   PZEM_READ_INTERVAL_OFF = 5000;
   LOG_INTERVAL_RUNNING = 5000;
@@ -558,8 +566,8 @@ bool startPump(uint8_t kind) {
   if (now < voltageLockUntil) { startBlockReason = 3; return false; }
   if (powerRestored && kind != START_KIND_MANUAL) { startBlockReason = 4; return false; }
   if (lastStopTime && (now - lastStopTime) < MIN_OFF_TIME) { startBlockReason = 5; return false; }
-  if (!useMockPZEM && !pzem.valid) { startBlockReason = 6; return false; }
   if (pzem.valid && pzem.voltage >= VOLT_CRITICAL) { startBlockReason = 7; return false; }
+  startedWithoutMeter = (!useMockPZEM && !pzem.valid);
 
   if (kind == START_KIND_MANUAL) powerRestored = false;
   if (kind == START_KIND_RETRY) {
@@ -569,6 +577,8 @@ bool startPump(uint8_t kind) {
     startWasRetry = false;
   }
   runIsMerged = false;
+  startVerifySecond = false;
+  ctCheckPending = false;
   maxRunTimeStop = false;
   pumpState = ST_STARTING;
   stateEnterTime = now;
@@ -586,6 +596,7 @@ void requestStop() {
   currentStopCode = SC_STOPPING_MANUAL;
   pumpState = ST_STOPPING;
   stateEnterTime = now;
+  ctCheckPending = false;  // stop resolves the pending clamp question
   fireStopPulse();
 }
 
@@ -593,6 +604,7 @@ void forceStop() {
   if (pumpState != ST_RUNNING && pumpState != ST_STARTING) return;
   pumpState = ST_STOPPING;
   stateEnterTime = millis();
+  ctCheckPending = false;  // stop resolves the pending clamp question
   fireStopPulse();
 }
 
@@ -601,6 +613,8 @@ void tripPump(uint8_t tripVal) {
   bool newTripType = (activeTrips & tripVal) == 0;
 
   relaysOff();
+  startPulsing = false;
+  fireStopPulse();  // CH2 NC must open to break the contactor coil
   pumpState = ST_TRIPPED;
   stateEnterTime = now;
   activeTrips |= tripVal;
@@ -639,6 +653,8 @@ void tripPump(uint8_t tripVal) {
 
 void resetTrips() {
   relaysOff();
+  startPulsing = false;
+  stopPulsing = false;
   pumpState = ST_OFF;
   stateEnterTime = millis();
   activeTrips = 0;
@@ -652,9 +668,34 @@ void resetTrips() {
   startBlockReason = 0;
   lastStartReason = START_REASON_NONE;
   startWasRetry = false;
+  startVerifySecond = false;
+  ctCheckPending = false;
   runIsMerged = false;
   prevRunMerged = false;
   saveActiveTrips();
+}
+
+// ============================================
+// CURRENT CLAMP (CT) — button-only mode (Requirements 4.5.1 / 4.5.1 firmware side)
+// ============================================
+void enterButtonOnlyMode() {
+  bool wasStarting = (pumpState == ST_STARTING);
+  bool wasRunning = (pumpState == ST_RUNNING);
+  ctMissing = true;
+  ctCheckPending = false;
+  resetTrips();  // clears active trips / permanent lockout / retry timers, releases relays
+  if (wasStarting) {
+    // Pending start completes without PZEM current verification (operator-owned run)
+    if (startPulsing) { relaysOff(); startPulsing = false; }
+  }
+  if (wasStarting || wasRunning) {
+    // Operator-owned run: pending start completes / running pump continues without current verification
+    pumpState = ST_RUNNING;
+    runStartTime = millis();
+    stateEnterTime = millis();
+    ocViolSince = dryViolSince = voltViolSince = 0;
+    voltViolType = 0;
+  }
 }
 
 // ============================================
@@ -666,7 +707,7 @@ void runStateMachine() {
   switch (pumpState) {
     case ST_OFF: {
       // Manual (external) start detection: physical GREEN press bypasses ESP relays
-      if (!scheduleForceOff && pumpMode != PUMP_MODE_OFF &&
+      if (!scheduleForceOff &&
           !activeTrips && !permanentLockout &&
           pzem.valid && pzem.current >= START_SUCCESS_CURRENT &&
           (now - lastStopTime) > 1500) {
@@ -674,6 +715,7 @@ void runStateMachine() {
         lastStartReason = START_REASON_PHYSICAL;
         startWasRetry = false;
         runIsMerged = false;
+        startedWithoutMeter = false;
         pumpState = ST_RUNNING;
         runStartTime = now;
         stateEnterTime = now;
@@ -684,6 +726,19 @@ void runStateMachine() {
     }
 
     case ST_STARTING: {
+      if (ctMissing || startedWithoutMeter) {
+        // No CT or no meter: operator owns the run — no PZEM current verification (Req 4.5.1)
+        if (startPulsing && (now - pulseStart) >= PULSE_DURATION) {
+          relaysOff();
+          startPulsing = false;
+          pumpState = ST_RUNNING;
+          runStartTime = now;
+          stateEnterTime = now;
+          ocViolSince = dryViolSince = voltViolSince = 0;
+          voltViolType = 0;
+        }
+        break;
+      }
       if (startPulsing && (now - pulseStart) >= PULSE_DURATION) {
         relaysOff();
         startPulsing = false;
@@ -694,7 +749,7 @@ void runStateMachine() {
         tripPump(STATE_TRIP_OVERCURRENT);
         break;
       }
-      if (!startPulsing && now >= verifyAt) {
+      if (!startPulsing && !ctCheckPending && now >= verifyAt) {
         pzem = readPZEM();
         if (pzem.valid && pzem.current >= START_SUCCESS_CURRENT) {
           pumpState = ST_RUNNING;
@@ -702,6 +757,20 @@ void runStateMachine() {
           stateEnterTime = now;
           ocViolSince = dryViolSince = voltViolSince = 0;
           voltViolType = 0;
+        } else if (!startVerifySecond) {
+          if (pzem.current < NEAR_ZERO_CURRENT_A) {
+            // First reading may predate the start — give the meter one more second
+            startVerifySecond = true;
+            verifyAt = now + START_VERIFY_DELAY;
+          } else {
+            // First reading already confirms no load — start failed
+            startFailBlockUntil = now + START_FAIL_BLOCK;
+            tripPump(STATE_START_FAIL);
+          }
+        } else if (pzem.valid && pzem.voltage > 0 && pzem.current < NEAR_ZERO_CURRENT_A) {
+          // Second read: clamp likely not connected — ask operator (Req 4.5.1)
+          ctCheckPending = true;
+          verifyAt = 0;  // stop further automatic verification
         } else {
           // Start failure — block retries for START_FAIL_BLOCK
           startFailBlockUntil = now + START_FAIL_BLOCK;
@@ -716,14 +785,14 @@ void runStateMachine() {
       if (fastFaultCount > 0 && (now - runStartTime) > FAST_FAULT_WINDOW) fastFaultCount = 0;
       if ((now - runStartTime) > FAST_FAULT_WINDOW) retryCount = 0;
 
-      if (!pzem.valid && !useMockPZEM) {
-        // PZEM fault — fail-safe trip OFF
+      if (!startedWithoutMeter && !ctMissing && !pzem.valid && !useMockPZEM) {
+        // PZEM fault — fail-safe trip OFF (skipped when CT/meter was not present at start)
         tripPump(STATE_PZEM_FAULT);
         break;
       }
 
-      // External STOP detection: current collapses while running
-      if (pzem.valid && pzem.current < 0.5f) {
+      // External STOP detection: current collapses while running (skipped in button-only mode: no clamp = no current-based auto stop)
+      if (!ctMissing && pzem.valid && pzem.current < 0.5f) {
         if (extStopSince == 0) extStopSince = now;
         if ((now - extStopSince) >= 1500) {
           extStopSince = 0;
@@ -740,7 +809,7 @@ void runStateMachine() {
       // Overcurrent (two-stage)
       bool inStartWindow = (now - runStartTime) < OC_DELAY;
       float ocThreshold = inStartWindow ? OC_START_INSTANT : OC_RUNNING;
-      if (pzem.valid && pzem.current >= ocThreshold) {
+      if (!ctMissing && pzem.valid && pzem.current >= ocThreshold) {
         if (inStartWindow) {
           tripPump(STATE_TRIP_OVERCURRENT);
           break;
@@ -755,7 +824,8 @@ void runStateMachine() {
       }
 
       // Dry-run (only after activation delay)
-      if ((now - runStartTime) >= DRYRUN_ACTIVATION &&
+      if (!ctMissing &&
+          (now - runStartTime) >= DRYRUN_ACTIVATION &&
           pzem.valid && pzem.current < DRYRUN_CURRENT && pzem.power < DRYRUN_POWER) {
         if (dryViolSince == 0) dryViolSince = now;
         if ((now - dryViolSince) >= DRYRUN_DELAY) {
@@ -808,8 +878,13 @@ void runStateMachine() {
     }
 
     case ST_TRIPPED: {
-      // Auto-retry after configured delay (never while controller is switched off)
-      if (pumpMode != PUMP_MODE_OFF &&
+      // Finish the physical stop pulse before allowing any restart
+      if (stopPulsing && (now - pulseStart) >= PULSE_DURATION) {
+        relaysOff();
+        stopPulsing = false;
+      }
+      // Auto-retry after configured delay
+      if (!stopPulsing &&
           autoRetryAt != 0 && now >= autoRetryAt &&
           !permanentLockout && retryCount < MAX_RETRIES) {
         retryCount++;
@@ -830,7 +905,7 @@ void runStateMachine() {
 // ============================================
 uint8_t currentStatusCode() {
   switch (pumpState) {
-    case ST_OFF: return (pumpMode == PUMP_MODE_OFF) ? SC_CONTROLLER_OFF : SC_OFF;
+    case ST_OFF: return SC_OFF;
     case ST_STARTING: {
       uint8_t base = SC_STARTING_MANUAL;
       if (lastStartReason == START_REASON_SCHEDULE) base = SC_STARTING_SCHEDULE;
@@ -857,7 +932,14 @@ uint8_t currentStatusCode() {
 // SCHEDULE HANDLER
 // ============================================
 void handleSchedule() {
-  if (!hasValidTime() || pumpMode == PUMP_MODE_OFF) {
+  if (!hasValidTime() || pumpMode != PUMP_MODE_SCHEDULE) {
+    bool anyWasRunning = false;
+    for (uint8_t i = 0; i < NUM_SCHEDULES; i++) anyWasRunning |= schWasRunning[i];
+    if (anyWasRunning && (pumpState == ST_RUNNING || pumpState == ST_STARTING)) {
+      currentStopCode = SC_STOPPING_SCHEDULE;
+      forceStop();
+    }
+    for (uint8_t i = 0; i < NUM_SCHEDULES; i++) schWasRunning[i] = false;
     scheduleForceOff = false;
     return;
   }
@@ -1074,7 +1156,12 @@ void handleStatus() {
     minOffEnd = lastStopTime + MIN_OFF_TIME;
   }
 
-  char json[1200];  // fixed buffer — no String concatenation, no heap fragmentation (Item 1)
+  uint8_t schEnabledCount = 0;
+  for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
+    if (schEnabled[i]) schEnabledCount++;
+  }
+
+  char json[1500];  // fixed buffer — no String concatenation, no heap fragmentation (Item 1)
   snprintf(json, sizeof(json),
     "{\"voltage\":%.1f,\"current\":%.1f,\"power\":%.1f,\"energyKwh\":%.2f,"
     "\"frequency\":%.1f,\"pf\":%.2f,\"pzemValid\":%d,"
@@ -1084,13 +1171,15 @@ void handleStatus() {
     "\"fastFaultCount\":%d,\"maxRetries\":%d,\"maxFastFaults\":%d,"
     "\"voltageStatus\":\"%s\",\"sMs\":%lu,\"minRunEnd\":%lu,\"minOffEnd\":%lu,"
     "\"sfBlockEnd\":%lu,\"vLockEnd\":%lu,\"arAt\":%lu,\"startBlockReason\":%d,"
+    "\"ctMissing\":%d,\"ctCheckPending\":%d,"
     "\"version\":\"%s\",\"uptime\":\"%s\",\"mock\":%d,\"heapFree\":%lu,"
     "\"ip\":\"%s\",\"rssi\":%d,\"tunnel\":\"%s\",\"tunnelAvail\":%d,"
     "\"tunnelAvailHits\":%d,\"tunnelServed\":%d,\"serverStatus\":%d,"
     "\"lanClientData\":%d,\"lanMaxPending\":%d,\"uptimeSec\":%lu,\"bootId\":%d,"
     "\"currentSector\":%d,\"startSector\":%d,\"batchStartUnix\":%lu,"
     "\"elapsedSeconds\":%lu,\"currentDay\":%d,\"logsInCurrentBoot\":%d,"
-    "\"totalLogs\":%d,\"pumpEnabled\":%d,\"scheduleActive\":%d,\"timeValid\":%d,"
+    "\"totalLogs\":%d,\"pumpEnabled\":%d,\"scheduleEnabled\":%d,"
+    "\"schEnabledCount\":%d,\"schTotal\":%d,\"scheduleActive\":%d,\"timeValid\":%d,"
     "\"timeUnix\":%ld,\"tripBehavior\":%d,\"maxRunTime\":%lu,\"maxRunTimeEnd\":%lu,"
     "\"runElapsed\":%lu,\"maxRunTimeStop\":%d}",
     pzem.voltage, pzem.current, pzem.power, pzem.energy / 1000.0f,
@@ -1104,6 +1193,7 @@ void handleStatus() {
     voltageLockUntil > nowMs ? voltageLockUntil : 0,
     (pumpState == ST_TRIPPED && autoRetryAt != 0 && !permanentLockout && autoRetryAt > nowMs) ? autoRetryAt : 0,
     (int)startBlockReason,
+    ctMissing ? 1 : 0, ctCheckPending ? 1 : 0,
     FIRMWARE_VERSION, uptimeStr,
     useMockPZEM ? 1 : 0, (unsigned long)ESP.getFreeHeap(),
     WiFi.localIP().toString().c_str(), WiFi.RSSI(),
@@ -1114,8 +1204,10 @@ void handleStatus() {
     (int)currentSector, (int)startSector, batchStartUnix,
     getElapsedSeconds(), getCurrentDay(),
     (int)logsInCurrentBoot, (int)getTotalLogs(),
-    pumpMode != PUMP_MODE_OFF ? 1 : 0,
-    hasValidTime() && isAnyScheduleWindow() ? 1 : 0,
+    1,
+    pumpMode == PUMP_MODE_SCHEDULE ? 1 : 0,
+    (int)schEnabledCount, (int)NUM_SCHEDULES,
+    (pumpMode == PUMP_MODE_SCHEDULE && hasValidTime() && isAnyScheduleWindow()) ? 1 : 0,
     hasValidTime() ? 1 : 0,
     hasValidTime() ? (long)time(nullptr) : 0L,
     (int)tripBehavior, MAX_RUN_TIME / 1000,
@@ -1206,26 +1298,23 @@ void handleControl() {
   } else if (action == "mode") {
     if (server.hasArg("mode")) {
       int m = server.arg("mode").toInt();
-      if (m >= PUMP_MODE_OFF && m <= PUMP_MODE_SCHEDULE) {
+      if (m == PUMP_MODE_MANUAL || m == PUMP_MODE_SCHEDULE) {
         pumpMode = (uint8_t)m;
-        if (pumpMode == PUMP_MODE_OFF) { autoRetryAt = 0; requestStop(); }
         saveSettings();
-        const char* modeNames[] = {"OFF", "MANUAL", "SCHEDULE"};
-        server.send(200, "text/plain", String("Mode set to ") + modeNames[m]);
+        server.send(200, "text/plain", m == PUMP_MODE_SCHEDULE ? "Schedule ON" : "Schedule OFF");
       } else {
         server.send(400, "text/plain", "Invalid mode");
       }
     } else {
       server.send(400, "text/plain", "Missing mode");
     }
-  } else if (action == "power") {
+  } else if (action == "schedule") {
     if (server.hasArg("state")) {
       int s = server.arg("state").toInt();
       if (s == 0 || s == 1) {
-        pumpMode = s ? PUMP_MODE_MANUAL : PUMP_MODE_OFF;
-        if (pumpMode == PUMP_MODE_OFF) { for (uint8_t i=0;i<NUM_SCHEDULES;i++) schWasRunning[i]=false; maxRunTimeStop=false; currentStopCode = SC_STOPPING_MANUAL; autoRetryAt = 0; forceStop(); }
+        pumpMode = s ? PUMP_MODE_SCHEDULE : PUMP_MODE_MANUAL;
         saveSettings();
-        server.send(200, "text/plain", s ? "Power ON" : "Power OFF");
+        server.send(200, "text/plain", s ? "Schedule ON" : "Schedule OFF");
       } else {
         server.send(400, "text/plain", "Invalid state");
       }
@@ -1293,9 +1382,8 @@ void handleSettingsApi() {
     // Handle settings updates (POST-style)
     if (server.hasArg("pumpMode")) {
       int m = server.arg("pumpMode").toInt();
-      if (m >= PUMP_MODE_OFF && m <= PUMP_MODE_SCHEDULE) {
+      if (m == PUMP_MODE_MANUAL || m == PUMP_MODE_SCHEDULE) {
         pumpMode = (uint8_t)m;
-        if (pumpMode == PUMP_MODE_OFF) { autoRetryAt = 0; requestStop(); }
       }
     }
     if (server.hasArg("ocRunning")) OC_RUNNING = constrain(server.arg("ocRunning").toFloat(), 5.0f, 50.0f);
@@ -1314,8 +1402,8 @@ void handleSettingsApi() {
     if (server.hasArg("startSuccessCurrent")) START_SUCCESS_CURRENT = constrain(server.arg("startSuccessCurrent").toFloat(), 0.5f, 5.0f);
     if (server.hasArg("startVerifyDelay")) START_VERIFY_DELAY = (unsigned long)constrain(server.arg("startVerifyDelay").toInt(), 1, 10) * 1000;
     if (server.hasArg("startFailBlock")) START_FAIL_BLOCK = (unsigned long)constrain(server.arg("startFailBlock").toInt(), 1, 600) * 1000;
-    if (server.hasArg("minRun")) MIN_RUN_TIME = (unsigned long)constrain(server.arg("minRun").toInt(), 10, 300) * 1000;
-    if (server.hasArg("minOff")) MIN_OFF_TIME = (unsigned long)constrain(server.arg("minOff").toInt(), 10, 600) * 1000;
+    if (server.hasArg("minRun")) MIN_RUN_TIME = (unsigned long)constrain(server.arg("minRun").toInt(), 2, 300) * 1000;
+    if (server.hasArg("minOff")) MIN_OFF_TIME = (unsigned long)constrain(server.arg("minOff").toInt(), 2, 600) * 1000;
     if (server.hasArg("maxRunTime")) {
       MAX_RUN_TIME = (unsigned long)constrain(server.arg("maxRunTime").toInt(), 0, 86400) * 1000;
       saveMaxRunTime();
@@ -1342,6 +1430,29 @@ void handleSettingsApi() {
     if (server.hasArg("mockVoltage")) { mockVoltage = server.arg("mockVoltage").toFloat(); setMockPZEM(true); }
     if (server.hasArg("mockCurrent")) { mockCurrent = server.arg("mockCurrent").toFloat(); setMockPZEM(true); }
     if (server.hasArg("mockPower")) { mockPower = server.arg("mockPower").toFloat(); setMockPZEM(true); }
+
+    if (server.hasArg("ctMissing")) {
+      if (server.arg("ctMissing") == "1") {
+        // Operator declares the current clamp is not connected -> button-only mode
+        enterButtonOnlyMode();
+      } else if (server.arg("ctMissing") == "0") {
+        // Restore normal current checks
+        ctMissing = false;
+        ctCheckPending = false;
+      }
+    }
+    if (server.hasArg("ctAnswer")) {
+      String ctAns = server.arg("ctAnswer");
+      if (ctAns == "connected") {
+        // Clamp answered connected after near-zero second read -> normal start failure
+        ctCheckPending = false;
+        startFailBlockUntil = millis() + START_FAIL_BLOCK;
+        tripPump(STATE_START_FAIL);
+      } else if (ctAns == "missing") {
+        // Operator answers the clamp question: not connected -> button-only mode
+        enterButtonOnlyMode();
+      }
+    }
 
     for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
       String p = "sch" + String(i);
@@ -1424,7 +1535,7 @@ void setup() {
   pinMode(RELAY_STOP,   OUTPUT);
   pinMode(RELAY_START2, OUTPUT);
   pinMode(RELAY_SPARE,  OUTPUT);
-  relaysOff();  // Safe boot: CH1/CH3 open (start circuit broken), CH2 NC closed
+  relaysOff();  // Safe boot: CH1 open (start circuit broken), CH3 unused OFF, CH2 NC closed
 
   EEPROM.begin(512);
   loadWifiCredentials();
@@ -1471,6 +1582,13 @@ void setup() {
   if (activeTrips) {
     pumpState = ST_TRIPPED;
     powerRestored = true;
+    fireStopPulse();  // recovery: release a contactor that kept running across reboot
+    if (activeTrips & STATE_TRIP_OVERCURRENT) lastTripCode = SC_TRIPPED_OC;
+    else if (activeTrips & STATE_TRIP_DRYRUN) lastTripCode = SC_TRIPPED_DRYRUN;
+    else if (activeTrips & STATE_TRIP_OVERVOLT) lastTripCode = SC_TRIPPED_OVERVOLT;
+    else if (activeTrips & STATE_TRIP_UNDERVOLT) lastTripCode = SC_TRIPPED_UNDERVOLT;
+    else if (activeTrips & STATE_PZEM_FAULT) lastTripCode = SC_TRIPPED_PZEM;
+    else if (activeTrips & STATE_START_FAIL) lastTripCode = SC_TRIPPED_STARTFAIL;
   }
 }
 

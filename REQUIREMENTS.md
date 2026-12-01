@@ -59,9 +59,9 @@ control of a single-phase submersible pump.
 
 | ESP Pin | GPIO | Function | Connection | Notes |
 |---------|------|----------|------------|-------|
-| D1 | GPIO5 | Relay CH1 (NO) | START #1 — series with CH3 | Safe pin |
+| D1 | GPIO5 | Relay CH1 (NO) | START — single start relay | Safe pin |
 | D2 | GPIO4 | Relay CH2 (NC) | STOP — breaks coil circuit | Safe pin |
-| D4 | GPIO2 | Relay CH3 (NO) | START #2 — series with CH1 | Built-in LED blinks |
+| D4 | GPIO2 | Relay CH3 (NO) | Unused (kept OFF) | Built-in LED blinks |
 | D7 | GPIO13 | Relay CH4 | Spare | Safe pin |
 | D5 | GPIO14 | SoftwareSerial TX | PZEM RX | |
 | D6 | GPIO12 | SoftwareSerial RX | PZEM TX | |
@@ -70,22 +70,22 @@ control of a single-phase submersible pump.
 
 ### 2.5 Relay Control Logic
 
-**Both START relays (CH1 + CH3) wired in series for safety:**
-- Both must close to energize contactor coil
-- Single relay failure cannot start pump accidentally
+**Single START relay (CH1) energizes the contactor coil:**
+- CH1 closes for the 300ms start pulse
+- CH3 (D4) is kept OFF and unused
 
 **STOP relay (CH2) NC in series with coil circuit:**
 - NC contact CLOSED = normal state = coil circuit complete
 - NC contact OPEN = stop = coil de-energized
 
-**All relays PULSE type (500ms):**
+**All relays PULSE type (300ms):**
 - Contactor self-latches via AUX contact
 - Continuous relay activation unnecessary and wasteful
 
 | Action | Relays | Pulse Duration | What Happens |
 |--------|--------|----------------|--------------|
-| START | CH1 + CH3 close | 500ms | Contactor energizes, AUX latches |
-| STOP | CH2 opens | 500ms | Contactor de-energizes |
+| START | CH1 closes | 300ms | Contactor energizes, AUX latches |
+| STOP | CH2 opens | 300ms | Contactor de-energizes |
 | IDLE | All default | — | Manual buttons work normally |
 
 ### 2.6 Relay Module Compatibility Note
@@ -154,6 +154,13 @@ so it **always measures mains voltage** — even when pump is OFF.
 
 ## 4. PROTECTION SYSTEM
 
+### 4.0 Physical Stop on Any Trip
+
+- Every protection trip must physically open the contactor by pulsing the STOP relay for the full pulse duration.
+- Changing the UI status or firmware state alone is not a stop; the STOP relay must become active.
+- Applies to overcurrent, dry-run, over/under-voltage, PZEM fault and start failure.
+- On boot with a persisted trip, pulse STOP once so a motor that kept running is physically stopped.
+
 ### 4.1 Overcurrent Protection (Two-Stage)
 
 | Stage | Threshold | Timing | Catches |
@@ -214,13 +221,29 @@ so it **always measures mains voltage** — even when pump is OFF.
 
 ### 4.5 Start Failure Detection
 
-- After 500ms start pulse, wait 1 second
+- After 300ms start pulse, wait 1 second
 - Check PZEM current:
   - Current > 2A → contactor latched ✓
-  - Current < 2A → contactor didn't latch → START FAILURE
-- Block retry for 30s after start failure
+  - Current around 0 → wait 1 more second, read again, then decide
+  - Still below 2A on the second read (or below 2A but not zero on the first) → START FAILURE
+- Block retry for 15s after start failure
 - Display "START FAILURE — CHECK CONTACTOR" on web UI
 - Log failure event
+
+#### 4.5.1 Current clamp not connected
+- If the meter replies with voltage but current stays near zero on both start
+  checks, do not decide "Start failed" yet — ask the operator immediately
+  whether the current clamp is connected.
+- "Connected" → record START FAILURE with the normal 15s retry block.
+- "Not connected" → save that choice in Settings, clear trips/lockout and run
+  in button-only mode.
+- In button-only mode: Start and Stop always work; no current check on start,
+  no overcurrent/dry-run/start-fail trips and no automatic stops. Voltage
+  checks still apply while the meter replies. Show a visible "No meter" badge and hide amp numbers and
+  current-based trip reasons.
+- The choice is the Run mode switch (With meter / No meter), saved across
+  reboot. Selecting "With meter" restores the normal checks.
+- Stop must work while the clamp question is pending.
 
 ### 4.6 Timing Protection
 
@@ -257,6 +280,7 @@ Prevents rapid cycling that damages motor and contactor.
 - Same trip type persisting across retries/reboots → no rewrite
 - Minimizes flash wear while guaranteeing fault survives power loss
 - On boot, EEPROM checked for persisted trip state
+- On boot, the displayed trip reason must match the persisted trip bits
 - If trip active → block pump start until manual reset
 - Prevents pump restart after ESP reboot
 
@@ -280,26 +304,34 @@ Protection Trip > OFF Mode > Manual/Auto
 
 ## 5. PUMP CONTROL MODES
 
-### 5.1 Mode Selection
+### 5.1 Control Organisation
 
-| Mode | Description |
-|------|-------------|
-| **OFF** | Pump disabled (kill switch) |
-| **MANUAL** | User turns pump ON/OFF via web UI |
-| **AUTO** | Time-of-day schedule (placeholder — no RTC) |
+There is one master power switch and one two-way run mode. Schedule is a
+separate feature, not a third mode.
+
+| Control | Description |
+|---------|-------------|
+| **Power ON/OFF** | Master kill switch. OFF disables Start/Stop/Reset and blocks every start request. |
+| **Run mode: With meter** | Meter + CT installed; all protections active. |
+| **Run mode: No meter** | No CT or power meter; buttons only, no current readings or current-based trips. |
+| **Schedule ON/OFF** | Automatic time-based start/stop. Available only with "With meter" and a valid clock. |
 
 ### 5.2 Manual Control
 
 - Web UI: ON/OFF buttons
 - Physical buttons: Always work (GREEN/RED)
-- ESP relay pulses: 500ms for start/stop
+- ESP relay pulses: 300ms for start/stop
 
-### 5.3 Automatic Control (Placeholder)
+### 5.3 Scheduled Control
 
-- Time-of-day scheduling (future feature)
-- Uses SAT elapsed time as reference (no RTC)
-- Schedule stored in EEPROM
-- Format: ON time, OFF time, repeat daily
+- Schedule is an ON/OFF feature, not a run mode; it works together with
+  "With meter" only.
+- Requires a valid clock. It stays unavailable while "No meter" is selected,
+  the power is OFF, or the clock is invalid.
+- Up to three daily ON/OFF windows, stored in EEPROM.
+- Inside a window the pump starts automatically; outside every window a
+  schedule-started pump is stopped. Active trips and the power switch always
+  override the schedule.
 
 ### 5.4 Pump State Machine
 
@@ -309,9 +341,9 @@ OFF → STARTING (pulse active) → RUNNING → STOPPING (pulse) → OFF
                TRIPPED ←──────────────────────────┘
 ```
 
-- STARTING: 500ms pulse, then verify contactor latch via PZEM
+- STARTING: 300ms pulse, then verify contactor latch via PZEM
 - RUNNING: Normal operation, protection active
-- STOPPING: 500ms NC break, then idle
+- STOPPING: 300ms NC break, then idle
 - TRIPPED: All relays safe, wait for reset or auto-retry
 
 ---
@@ -421,11 +453,37 @@ Two marker types (matching eggubator's `logging.cpp` port):
 ### 7.3 Control Page (`/`) — Primary Interface
 
 - Big ON / OFF buttons
-- Mode selector: OFF / MANUAL / AUTO
+- Power switch (master ON/OFF)
+- Run mode selector: With meter / No meter
 - Current status: Running, Stopped, Tripped (with reason)
 - Trip reset button (when tripped)
 - Power restored indicator
 - Quick stats: V, A, W (small display)
+
+#### 7.3.1 Trip reset confirmation
+Before a trip is cleared, the RESET button must tell the operator what might
+have caused the trip (specific to the active trip type(s) reported by
+`/status`) and ask them to confirm those things were checked. Reset proceeds
+only on explicit confirmation; cancelling leaves the trip active and the pump
+blocked. Message must use plain, everyday words and short sentences — no
+jargon such as "safety stop" or "impeller" — cover every active cause, and
+work with no trip-name data (generic fallback). Keep it lightweight — no new
+client-side libraries; reuse the existing native confirmation pattern so
+existing dialog-based tests keep working.
+
+#### 7.3.2 Current-clamp question
+- When `/status` reports a pending clamp question, the Control page shows a
+  simple pop-up once, immediately, asking whether the current clamp is
+  connected. The only text explains the observation ("The power meter shows
+  voltage but no amps. Is the current clamp connected?") with a short hint
+  identifying the clamp as "the black round coil around the incoming line
+  wire"; no explanation of what each choice does.
+- The pop-up has exactly two buttons labelled "Connected" and
+  "Not Connected". "Connected" means the start failed; "Not Connected"
+  switches the run mode to "No meter". The status display updates after the
+  answer; the pop-up does not repeat while pending.
+- Native `confirm()` is not used for this question because its button labels
+  cannot be changed. No new client-side libraries.
 
 ### 7.4 Dashboard Page (`/dashboard`) — Detailed View
 
@@ -453,6 +511,7 @@ Two marker types (matching eggubator's `logging.cpp` port):
 - Max retries
 - Min run time
 - Min off time
+- Minimum run/off may be set as low as 2 seconds (existing maximums unchanged; defaults stay 15s each).
 
 ### 7.6 Data Page (`/data`) — History
 
@@ -638,9 +697,9 @@ arduino-cli compile -b esp8266:esp8266:nodemcu motorESP.ino
 ## 12. SAFETY CONSIDERATIONS
 
 1. **Protection always overrides** — no software disable for protection
-2. **Relay defaults are safe** — CH1/CH3 open (no start), CH2 NC closed (allows stop)
+2. **Relay defaults are safe** — CH1 open (no start), CH2 NC closed (allows stop)
 3. **Physical buttons always work** — ESP failure doesn't prevent manual control
-4. **Two start relays in series** — single failure cannot accidentally start pump
+4. **Single start relay** — CH1 pulses START; CH3 is unused and held OFF
 5. **Contactor coil circuit** — ESP relay CH2 NC breaks coil on trip
 6. **PZEM isolation** — PZEM module has built-in optocoupler/isolation
 7. **Voltage always monitored** — PZEM before contactor enables pre-start check
@@ -664,13 +723,21 @@ Before deployment, verify:
 - [ ] Voltage critical blocks start at >280V pre-start
 - [ ] Voltage running trip at >250V or <190V after 3s
 - [ ] PZEM fault triggers fail-safe trip
-- [ ] Start failure detection works (no current after pulse)
+- [ ] Start failure detection works (no current on two reads 1 s apart)
 - [ ] Min run time enforced (30s)
 - [ ] Min off time enforced (60s)
 - [ ] Auto-retry works (transient fault → success)
 - [ ] Fast fault detection works (3 fast faults = lockout)
 - [ ] Max retries lockout works
 - [ ] Trip state persists across reboot
+- [ ] RESET button lists the likely causes of the active trip and asks for confirmation that they were checked; cancelling leaves the trip active
+- [ ] Zero current with voltage on both start checks triggers the clamp question instead of immediate Start failed
+- [ ] "Connected" answer gives Start failed; "Not Connected" switches to the persisted "No meter" run mode and clears trips
+- [ ] Run mode persists across reboot
+- [ ] Power OFF disables Start/Stop/Reset and blocks every start request
+- [ ] Run mode offers only "With meter" and "No meter"
+- [ ] Schedule toggle is unavailable unless "With meter" is selected and the clock is valid
+- [ ] Schedule starts inside a window and stops outside it, unless blocked by power OFF or a trip
 - [ ] Power restoration requires manual start
 - [ ] Manual buttons work regardless of ESP state
 - [ ] Protection trip overrides manual buttons
