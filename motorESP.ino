@@ -49,6 +49,7 @@ float mockPF = 0.0f;
 #define TB_UNDERVOLT_RETRY  0x08
 #define TB_PZEM_RETRY       0x10
 #define TB_STARTFAIL_RETRY  0x20
+#define TB_DEADHEAD_RETRY   0x40
 
 // ============================================
 // CONFIGURABLE DEFAULTS (all web-modifiable)
@@ -61,6 +62,11 @@ float DRYRUN_CURRENT = 4.0f;
 float DRYRUN_POWER = 500.0f;
 unsigned long DRYRUN_DELAY = 15000;
 unsigned long DRYRUN_ACTIVATION = 60000;
+
+float DEADHEAD_CURRENT = 0.0f;        // 0 = disabled
+float DEADHEAD_POWER = 0.0f;
+unsigned long DEADHEAD_DELAY = 10000;
+unsigned long DEADHEAD_ACTIVATION = 60000;
 
 float VOLT_OVER_RUN = 250.0f;
 float VOLT_UNDER_RUN = 190.0f;
@@ -96,7 +102,7 @@ unsigned long LOG_INTERVAL_OFF = 120000;
 // EEPROM LAYOUT
 // ============================================
 #define EEPROM_SETTINGS_MAGIC 40
-#define SETTINGS_MAGIC_VAL 0xA3
+#define SETTINGS_MAGIC_VAL 0xA4
 
 #define EEPROM_MAXRUN_ADDR 80
 #define MAXRUN_MAGIC_VAL 0x53
@@ -157,6 +163,10 @@ struct DeviceSettings {
   uint8_t autoStartOnBoot;          // 0=off (default), 1=wait 5s after boot then start once
   uint8_t energyCycleDay;           // day of month to reset energy (1-31, 0=disabled)
   uint32_t energyLastResetUnix;     // Unix time when energy accumulator was last reset
+  uint16_t deadheadCurrent;          // A*10 (0=disabled)
+  uint16_t deadheadPower;            // W
+  uint16_t deadheadDelay;            // seconds
+  uint16_t deadheadActivation;       // seconds
 };
 
 // ============================================
@@ -204,6 +214,7 @@ bool startedWithoutMeter = false; // current run started with no valid PZEM mete
 // Debounce accumulators
 unsigned long ocViolSince = 0;
 unsigned long dryViolSince = 0;
+unsigned long deadViolSince = 0;
 unsigned long voltViolSince = 0;
 uint8_t voltViolType = 0;   // 0 none, 1 over, 2 under
 unsigned long extStopSince = 0;
@@ -403,6 +414,7 @@ static uint8_t behaviorBitFor(uint8_t tripVal) {
     case STATE_TRIP_UNDERVOLT:   return TB_UNDERVOLT_RETRY;
     case STATE_PZEM_FAULT:       return TB_PZEM_RETRY;
     case STATE_START_FAIL:       return TB_STARTFAIL_RETRY;
+    case STATE_TRIP_DEADHEAD:    return TB_DEADHEAD_RETRY;
   }
   return 0;
 }
@@ -441,6 +453,10 @@ void saveSettings() {
   settings.autoStartOnBoot = autoStartOnBoot ? 1 : 0;
   settings.energyCycleDay = energyCycleDay;
   settings.energyLastResetUnix = energyLastResetUnix;
+  settings.deadheadCurrent = (uint16_t)(DEADHEAD_CURRENT * 10.0f + 0.5f);
+  settings.deadheadPower = (uint16_t)DEADHEAD_POWER;
+  settings.deadheadDelay = (uint16_t)(DEADHEAD_DELAY / 1000);
+  settings.deadheadActivation = (uint16_t)(DEADHEAD_ACTIVATION / 1000);
   EEPROM.put(EEPROM_SETTINGS_MAGIC, settings);
   if (energyDirty) {
     EEPROM.put(EEPROM_ENERGY_ADDR, totalEnergyWh);
@@ -488,7 +504,11 @@ void loadSettings() {
         && (settings.ocStartInstant >= 10 && settings.ocStartInstant <= 200)
         && (settings.preStartCriticalVoltage > settings.preStartWarnVoltage)
         && (settings.overVoltageThreshold > settings.underVoltageThreshold)
-        && (settings.energyCycleDay <= 31);
+        && (settings.energyCycleDay <= 31)
+        && ((settings.deadheadCurrent == 0) || (settings.deadheadCurrent >= 10 && settings.deadheadCurrent <= 1000))
+        && (settings.deadheadPower <= 5000)
+        && (settings.deadheadDelay >= 1 && settings.deadheadDelay <= 300)
+        && (settings.deadheadActivation <= 3600);
   }
   if (sane) {
     pumpMode = (settings.pumpMode == PUMP_MODE_SCHEDULE) ? PUMP_MODE_SCHEDULE : PUMP_MODE_MANUAL;
@@ -518,6 +538,10 @@ void loadSettings() {
     autoStartOnBoot = (settings.autoStartOnBoot == 1);
     energyCycleDay = settings.energyCycleDay;
     energyLastResetUnix = settings.energyLastResetUnix;
+    DEADHEAD_CURRENT = settings.deadheadCurrent / 10.0f;
+    DEADHEAD_POWER = settings.deadheadPower;
+    DEADHEAD_DELAY = (unsigned long)settings.deadheadDelay * 1000;
+    DEADHEAD_ACTIVATION = (unsigned long)settings.deadheadActivation * 1000;
   } else {
     initConfigDefaults();
   }
@@ -555,6 +579,10 @@ void initConfigDefaults() {
   autoStartOnBoot = false;
   energyCycleDay = 0;
   energyLastResetUnix = 0;
+  DEADHEAD_CURRENT = 0.0f;
+  DEADHEAD_POWER = 0.0f;
+  DEADHEAD_DELAY = 10000;
+  DEADHEAD_ACTIVATION = 60000;
   PZEM_READ_INTERVAL_RUNNING = 1000;
   PZEM_READ_INTERVAL_OFF = 5000;
   LOG_INTERVAL_RUNNING = 5000;
@@ -619,7 +647,7 @@ bool startPump(uint8_t kind) {
   pumpState = ST_STARTING;
   stateEnterTime = now;
   verifyAt = 0;
-  ocViolSince = dryViolSince = voltViolSince = 0;
+  ocViolSince = dryViolSince = deadViolSince = voltViolSince = 0;
   voltViolType = 0;
   fireStartPulse();
   logPumpData(pzem, currentStatusCode(), 0);  // force-log start action
@@ -672,6 +700,7 @@ void tripPump(uint8_t tripVal) {
     case STATE_TRIP_UNDERVOLT:   lastTripCode = SC_TRIPPED_UNDERVOLT; break;
     case STATE_PZEM_FAULT:       lastTripCode = SC_TRIPPED_PZEM; break;
     case STATE_START_FAIL:       lastTripCode = SC_TRIPPED_STARTFAIL; break;
+    case STATE_TRIP_DEADHEAD:    lastTripCode = SC_TRIPPED_DEADHEAD; break;
   }
   logPumpData(pzem, currentStatusCode(), 0);  // force-log trip action
 
@@ -741,7 +770,7 @@ void enterButtonOnlyMode() {
     // Min-run timer starts when the start relay lifted, not when CT question was answered
     runStartTime = wasStarting ? relayLiftAt : runStartTime;
     stateEnterTime = millis();
-    ocViolSince = dryViolSince = voltViolSince = 0;
+    ocViolSince = dryViolSince = deadViolSince = voltViolSince = 0;
     voltViolType = 0;
   }
   logPumpData(pzem, currentStatusCode(), 0);  // force-log button-only mode start action
@@ -770,7 +799,7 @@ void runStateMachine() {
         pumpState = ST_RUNNING;
         runStartTime = now;
         stateEnterTime = now;
-        ocViolSince = dryViolSince = voltViolSince = 0;
+        ocViolSince = dryViolSince = deadViolSince = voltViolSince = 0;
         voltViolType = 0;
       }
       break;
@@ -785,7 +814,7 @@ void runStateMachine() {
           pumpState = ST_RUNNING;
           runStartTime = now;
           stateEnterTime = now;
-          ocViolSince = dryViolSince = voltViolSince = 0;
+          ocViolSince = dryViolSince = deadViolSince = voltViolSince = 0;
           voltViolType = 0;
         }
         break;
@@ -807,7 +836,7 @@ void runStateMachine() {
           pumpState = ST_RUNNING;
           runStartTime = now;
           stateEnterTime = now;
-          ocViolSince = dryViolSince = voltViolSince = 0;
+          ocViolSince = dryViolSince = deadViolSince = voltViolSince = 0;
           voltViolType = 0;
         } else if (!startVerifySecond) {
           if (pzem.current < NEAR_ZERO_CURRENT_A) {
@@ -900,6 +929,20 @@ void runStateMachine() {
         }
       } else {
         dryViolSince = 0;
+      }
+
+      // Dead head / closed valve (low load while running) — 0 = disabled
+      if (!ctMissing && DEADHEAD_CURRENT > 0.0f &&
+          (now - runStartTime) >= DEADHEAD_ACTIVATION &&
+          pzem.valid && pzem.current > NEAR_ZERO_CURRENT_A &&
+          pzem.current < DEADHEAD_CURRENT && pzem.power < DEADHEAD_POWER) {
+        if (deadViolSince == 0) deadViolSince = now;
+        if ((now - deadViolSince) >= DEADHEAD_DELAY) {
+          tripPump(STATE_TRIP_DEADHEAD);
+          break;
+        }
+      } else {
+        deadViolSince = 0;
       }
 
       // Voltage (running): over / under with delay, then lockout
@@ -1164,6 +1207,7 @@ String statesName(uint8_t trips) {
   if (trips & STATE_TRIP_DRYRUN) s += "DryRun ";
   if (trips & STATE_TRIP_OVERVOLT) s += "OverVoltage ";
   if (trips & STATE_TRIP_UNDERVOLT) s += "UnderVoltage ";
+  if (trips & STATE_TRIP_DEADHEAD) s += "DeadHead ";
   if (trips & STATE_PZEM_FAULT) s += "PZEMFault ";
   if (trips & STATE_START_FAIL) s += "StartFail ";
   if (permanentLockout) s += "PERMANENT ";
@@ -1407,6 +1451,10 @@ String settingsJson() {
                 ",\"dryRunPower\":" + String(DRYRUN_POWER, 0) +
                 ",\"dryRunDelay\":" + String(DRYRUN_DELAY / 1000) +
                 ",\"dryRunActivation\":" + String(DRYRUN_ACTIVATION / 1000) +
+                ",\"deadheadCurrent\":" + String(DEADHEAD_CURRENT, 1) +
+                ",\"deadheadPower\":" + String(DEADHEAD_POWER, 0) +
+                ",\"deadheadDelay\":" + String(DEADHEAD_DELAY / 1000) +
+                ",\"deadheadActivation\":" + String(DEADHEAD_ACTIVATION / 1000) +
                 ",\"voltOver\":" + String(VOLT_OVER_RUN, 0) +
                 ",\"voltUnder\":" + String(VOLT_UNDER_RUN, 0) +
                 ",\"voltWarn\":" + String(VOLT_WARN, 0) +
@@ -1464,6 +1512,10 @@ void handleSettingsApi() {
     if (server.hasArg("dryRunPower")) DRYRUN_POWER = constrain(server.arg("dryRunPower").toFloat(), 100.0f, 2000.0f);
     if (server.hasArg("dryRunDelay")) DRYRUN_DELAY = (unsigned long)constrain(server.arg("dryRunDelay").toInt(), 1, 300) * 1000;
     if (server.hasArg("dryRunActivation")) DRYRUN_ACTIVATION = (unsigned long)constrain(server.arg("dryRunActivation").toInt(), 0, 3600) * 1000;
+    if (server.hasArg("deadheadCurrent")) DEADHEAD_CURRENT = constrain(server.arg("deadheadCurrent").toFloat(), 0.0f, 100.0f);
+    if (server.hasArg("deadheadPower")) DEADHEAD_POWER = constrain(server.arg("deadheadPower").toFloat(), 0.0f, 5000.0f);
+    if (server.hasArg("deadheadDelay")) DEADHEAD_DELAY = (unsigned long)constrain(server.arg("deadheadDelay").toInt(), 1, 300) * 1000;
+    if (server.hasArg("deadheadActivation")) DEADHEAD_ACTIVATION = (unsigned long)constrain(server.arg("deadheadActivation").toInt(), 0, 3600) * 1000;
     if (server.hasArg("voltOver")) VOLT_OVER_RUN = constrain(server.arg("voltOver").toFloat(), 200.0f, 280.0f);
     if (server.hasArg("voltUnder")) VOLT_UNDER_RUN = constrain(server.arg("voltUnder").toFloat(), 150.0f, 230.0f);
     if (server.hasArg("voltWarn")) VOLT_WARN = constrain(server.arg("voltWarn").toFloat(), 240.0f, 280.0f);
@@ -1663,6 +1715,7 @@ void setup() {
     else if (activeTrips & STATE_TRIP_DRYRUN) lastTripCode = SC_TRIPPED_DRYRUN;
     else if (activeTrips & STATE_TRIP_OVERVOLT) lastTripCode = SC_TRIPPED_OVERVOLT;
     else if (activeTrips & STATE_TRIP_UNDERVOLT) lastTripCode = SC_TRIPPED_UNDERVOLT;
+    else if (activeTrips & STATE_TRIP_DEADHEAD) lastTripCode = SC_TRIPPED_DEADHEAD;
     else if (activeTrips & STATE_PZEM_FAULT) lastTripCode = SC_TRIPPED_PZEM;
     else if (activeTrips & STATE_START_FAIL) lastTripCode = SC_TRIPPED_STARTFAIL;
     logPumpData(pzem, currentStatusCode(), 0);  // force-log boot-with-trip action

@@ -47,6 +47,7 @@ struct __attribute__((packed)) LogEntry {
 #define STATE_TRIP_DRYRUN      0x04
 #define STATE_TRIP_OVERVOLT    0x08
 #define STATE_TRIP_UNDERVOLT   0x10
+#define STATE_TRIP_DEADHEAD    0x20
 #define STATE_PZEM_FAULT       0x40
 #define STATE_START_FAIL       0x80
 
@@ -79,15 +80,16 @@ struct __attribute__((packed)) LogEntry {
 #define SC_STOPPING_SCHEDULE         18
 #define SC_STOPPING_MAXRUN           19
 #define SC_STOPPING_EXTERNAL         20  // external current-collapse stop (0.5A for 1.5s)
-// TRIPPED (21-26)
+// TRIPPED (21-27)
 #define SC_TRIPPED_OC                21
 #define SC_TRIPPED_DRYRUN            22
 #define SC_TRIPPED_OVERVOLT          23
 #define SC_TRIPPED_UNDERVOLT         24
 #define SC_TRIPPED_PZEM              25
 #define SC_TRIPPED_STARTFAIL         26
-// CONTROLLER (27)
-#define SC_CONTROLLER_OFF            27
+#define SC_TRIPPED_DEADHEAD          27
+// CONTROLLER (28)
+#define SC_CONTROLLER_OFF            28
 
 // ============================================
 // GLOBALS

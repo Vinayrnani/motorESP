@@ -47,6 +47,12 @@ extern float DRYRUN_POWER;      // 500.0W
 extern unsigned long DRYRUN_DELAY;      // 15000ms
 extern unsigned long DRYRUN_ACTIVATION; // 60000ms — wait after pump start before checking
 
+// Dead head / closed valve (current AND power below threshold while running)
+extern float DEADHEAD_CURRENT;          // 0 = disabled
+extern float DEADHEAD_POWER;            // W
+extern unsigned long DEADHEAD_DELAY;      // ms
+extern unsigned long DEADHEAD_ACTIVATION; // ms — wait after pump start before checking
+
 // Voltage (three-zone)
 extern float VOLT_OVER_RUN;     // 250V — running over-voltage
 extern float VOLT_UNDER_RUN;    // 190V — running under-voltage
