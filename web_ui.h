@@ -542,7 +542,7 @@ async function refresh(){
       pClass=c<=0.5?'j-off':(pf<0.6?'j-crit':pf<0.85?'j-warn':'j-normal');
     }
     $('gvVolt').textContent=meterOk?s.voltage.toFixed(0):'NA';
-    $('gvCurr').textContent=ctOk?s.current.toFixed(1):'NA';
+    $('gvCurr').textContent=ctOk?Number(s.current).toFixed(3):'NA';
     $('gvPwr').textContent=ctOk?s.power.toFixed(0):'NA';
     $('gvPf').textContent=ctOk?(s.current>0.5?s.pf.toFixed(2):'--'):'NA';
     const el=s.runElapsed||0;const eh=Math.floor(el/3600),em=Math.floor((el%3600)/60);
@@ -834,7 +834,7 @@ function createChart(){
   ]},options:{animation:false,responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},
     layout:{padding:{left:0,right:0}},
     plugins:{legend:{position:'top',labels:{boxWidth:12,padding:8,font:{size:10,weight:'600'}}},
-      tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y.toFixed(c.datasetIndex===0?0:c.datasetIndex===1?0:2)}}},
+      tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y.toFixed(c.datasetIndex===0?0:c.datasetIndex===1?0:3)}}},
       zoom:{pan:{enabled:true,mode:'x'},zoom:{wheel:{enabled:true},pinch:{enabled:true},drag:{enabled:false},mode:'x'}}},
     scales:{x:{display:true,ticks:{maxRotation:45,font:{size:9},maxTicksLimit:10,autoSkip:true}},
       yVolt:{type:'linear',position:'left',beginAtZero:false,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10},callback:function(v){return v.toFixed(0)+'V'}}},
@@ -889,7 +889,7 @@ async function fetchBootLogs(bootId,count,bootStartMs){
     const v=200+e.b[4],a=(e.b[5]|(e.b[6]<<8))/10,pf=e.b[8]/100;
     const watts=(pf>0&&pf<=1)?Math.round(v*a*pf):Math.round(v*a);
     powers.push(watts);
-    currents.push(parseFloat(a.toFixed(1)));
+    currents.push(parseFloat(Number(a).toFixed(3)));
     voltages.push(v);
     if(bootStartMs&&Number.isFinite(bootStartMs))timestamps.push(bootStartMs+e.t*1000);
   }
@@ -957,7 +957,7 @@ async function refresh(){
     const s=await(await fetch('/status')).json();
     $('testBanner').style.display=s.mock?'block':'none';
     const ok=s.pzemValid||s.mock;
-    if(ok){$('nVolt').textContent=Number(s.voltage).toFixed(0);$('nCur').textContent=Number(s.current).toFixed(1);$('nPow').textContent=Number(s.power).toFixed(0)+' W';$('nHz').textContent=Number(s.frequency).toFixed(1);$('nPF').textContent=s.current>.5?Number(s.pf).toFixed(2):'--';$('pfHint').style.display=s.current>.5?'none':'block';$('nEn').textContent=Number(s.energyKwh).toFixed(2)+' units'}
+    if(ok){$('nVolt').textContent=Number(s.voltage).toFixed(0);$('nCur').textContent=Number(s.current).toFixed(3);$('nPow').textContent=Number(s.power).toFixed(0)+' W';$('nHz').textContent=Number(s.frequency).toFixed(1);$('nPF').textContent=s.current>.5?Number(s.pf).toFixed(2):'--';$('pfHint').style.display=s.current>.5?'none':'block';$('nEn').textContent=Number(s.energyKwh).toFixed(2)+' units'}
     else{$('nVolt').textContent='--';$('nCur').textContent='--';$('nPow').textContent='--';$('nHz').textContent='--';$('nPF').textContent='--';$('nEn').textContent='--';$('pfHint').style.display='none'}
     $('uptime').textContent=fmtDur(s.uptimeSec)||'just started';const b=$('stateBadge');b.className='badge '+(s.pumpState==='RUNNING'?'badge-running':(s.pumpState==='TRIPPED'?'badge-tripped':'badge-stopped'));b.textContent={RUNNING:'Running',STARTING:'Starting',STOPPING:'Stopping',TRIPPED:'Safety stop',OFF:'Off'}[s.pumpState]||s.pumpState;$('tripBadge').style.display=s.trips?'inline-block':'none';
     const vs=$('voltageStatus');if(!ok){vs.className='voltage-status vs-none';vs.textContent='Meter offline'}else{vs.className='voltage-status '+({NORMAL:'vs-normal',WARNING:'vs-warning',CRITICAL:'vs-critical'}[s.voltageStatus]||'vs-normal');vs.textContent={NORMAL:'Voltage OK',WARNING:'Voltage high',CRITICAL:'Voltage unsafe'}[s.voltageStatus]||s.voltageStatus}
