@@ -104,6 +104,8 @@ unsigned long LOG_INTERVAL_OFF = 120000;
 #define EEPROM_WIFI_ADDR 200
 #define WIFI_MAGIC_VAL 0xAC
 
+#define EEPROM_ENERGY_ADDR 300
+
 struct WifiSettings {
   uint8_t magic;
   char ssid[33];
@@ -169,6 +171,9 @@ bool powerRestored = true;          // boot always requires manual start
 PZEMData pzem = {0};
 
 unsigned long lastPzemRead = 0;
+uint32_t totalEnergyWh = 0;       // accumulated energy (Wh), handles PZEM wrap
+float lastPzemEnergyWh = -1.0f;   // last PZEM energy reading for delta calc
+bool energyDirty = false;         // set when totalEnergyWh changes
 unsigned long stateEnterTime = 0;
 unsigned long runStartTime = 0;
 unsigned long lastStopTime = 0;
@@ -430,6 +435,10 @@ void saveSettings() {
   settings.fastFaultCount = fastFaultCount;
   settings.autoStartOnBoot = autoStartOnBoot ? 1 : 0;
   EEPROM.put(EEPROM_SETTINGS_MAGIC, settings);
+  if (energyDirty) {
+    EEPROM.put(EEPROM_ENERGY_ADDR, totalEnergyWh);
+    energyDirty = false;
+  }
   EEPROM.commit();
   settingsDirty = false;  // Item 9: cleared after successful write
 }
@@ -502,6 +511,10 @@ void loadSettings() {
   } else {
     initConfigDefaults();
   }
+  // Load accumulated energy from EEPROM (survives reboot)
+  EEPROM.get(EEPROM_ENERGY_ADDR, totalEnergyWh);
+  if (totalEnergyWh == 0xFFFFFFFF) totalEnergyWh = 0;  // fresh EEPROM
+  lastPzemEnergyWh = -1.0f;  // force first PZEM read to set baseline without adding delta
 }
 
 void initConfigDefaults() {
@@ -1208,7 +1221,7 @@ void handleStatus() {
     "\"schEnabledCount\":%d,\"schTotal\":%d,\"scheduleActive\":%d,\"timeValid\":%d,"
     "\"timeUnix\":%ld,\"tripBehavior\":%d,\"maxRunTime\":%lu,\"maxRunTimeEnd\":%lu,"
     "\"runElapsed\":%lu,\"maxRunTimeStop\":%d}",
-    pzem.voltage, pzem.current, pzem.power, pzem.energy / 1000.0f,
+    pzem.voltage, pzem.current, pzem.power, (float)totalEnergyWh / 1000.0f,
     pzem.frequency, pzem.pf, pzem.valid ? 1 : 0,
     pumpStateName().c_str(), (int)pumpState, currentStatusCode(),
     (int)pumpMode, (unsigned int)activeTrips, statesName(activeTrips).c_str(),
@@ -1248,6 +1261,17 @@ void handleStatus() {
 }
 
 void handleBootIds() {
+  // Populate startUnix for current boot when time becomes valid
+  // (initLogging may run before NTP time is available; also fix garbage
+  //  values from a previous underflow)
+  if (time(nullptr) > 1000000000) {
+    for (int i = 0; i < bootSessionCount; i++) {
+      if (bootSessions[i].bootId == currentBootId &&
+          (bootSessions[i].startUnix == 0 || bootSessions[i].startUnix > 3000000000UL)) {
+        bootSessions[i].startUnix = (uint32_t)time(nullptr) - (uint32_t)(millis() / 1000);
+      }
+    }
+  }
   String json = "{\"boots\":[";
   for (int i = 0; i < bootSessionCount; i++) {
     if (i > 0) json += ",";
@@ -1681,6 +1705,21 @@ void loop() {
   if (now - lastPzemRead >= readInterval) {
     pzem = readPZEM();
     lastPzemRead = now;
+
+    // Energy accumulation with PZEM wrap handling
+    if (pzem.valid && pzem.energy >= 0) {
+      if (lastPzemEnergyWh >= 0.0f) {
+        float deltaWh;
+        if (pzem.energy >= lastPzemEnergyWh) {
+          deltaWh = pzem.energy - lastPzemEnergyWh;      // normal accumulation
+        } else {
+          deltaWh = pzem.energy;                         // PZEM wrapped or reset
+        }
+        totalEnergyWh += (uint32_t)deltaWh;
+        energyDirty = true;
+      }
+      lastPzemEnergyWh = pzem.energy;
+    }
   }
 
   runStateMachine();

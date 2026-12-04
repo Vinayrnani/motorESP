@@ -34,7 +34,7 @@ inline void handleNtpSync() {
     case NTP_PENDING:
       if (isWiFiConnected()) {
         time_t now = time(nullptr);
-        if (now > 0) {
+        if (now > 1000000000) {
           // NTP got a valid time — same correction as browser syncTime
           uint32_t bootUptime = getBootUptime();
           uint32_t ntpStartUnix = (uint32_t)now - bootUptime;

@@ -1,5 +1,6 @@
 #include "logging.h"
 #include <EEPROM.h>
+#include <time.h>
 
 uint8_t currentBootId = 0;
 uint16_t currentSector = 0;
@@ -205,7 +206,7 @@ void initLogging(uint8_t bootId) {
       bootSessions[bootSessionCount].sector = currentSector;
       bootSessions[bootSessionCount].offset = currentOffset;
       bootSessions[bootSessionCount].duration = 0;
-      bootSessions[bootSessionCount].startUnix = 0;
+      bootSessions[bootSessionCount].startUnix = time(nullptr) > 1000000000 ? (uint32_t)time(nullptr) : 0;
       bootSessions[bootSessionCount].totalWh = 0;
       bootSessionCount++;
     }
