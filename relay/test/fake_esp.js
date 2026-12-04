@@ -2,7 +2,7 @@
 /*
  * fake_esp.js — Simulates the ESP8266 tunnel client for local relay testing.
  *
- * Connects to the relay tunnel port (default localhost:9000 like the real ESP),
+ * Connects to the relay tunnel port (default localhost:19000 like the real ESP),
  * parses complete HTTP requests (head + Content-Length body), and replies with
  * a keep-alive HTTP/1.1 200 echo — exactly like ESP8266WebServer on the pump.
  *
@@ -14,7 +14,7 @@
 const net = require('net');
 
 const HOST = process.argv[2] || '127.0.0.1';
-const PORT = parseInt(process.argv[3] || '9000', 10);
+const PORT = parseInt(process.argv[3] || '19000', 10);
 
 const CRLF = '\r\n';
 let seq = 0;

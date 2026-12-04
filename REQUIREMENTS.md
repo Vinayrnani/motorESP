@@ -243,6 +243,10 @@ so it **always measures mains voltage** — even when pump is OFF.
   current-based trip reasons.
 - The choice is the Run mode switch (With meter / No meter), saved across
   reboot. Selecting "With meter" restores the normal checks.
+- If the clamp is reconnected while the pump is running and the meter keeps
+  reporting real current (at least 2 A) for 3 s, automatically return to
+  "With meter": clear the saved "No meter" flag, show the readings again and
+  restore the normal protections.
 - Stop must work while the clamp question is pending.
 
 ### 4.6 Timing Protection
@@ -452,11 +456,13 @@ Two marker types (matching eggubator's `logging.cpp` port):
 
 ### 7.3 Control Page (`/`) — Primary Interface
 
-- Big ON / OFF buttons
+- Large circular START / STOP buttons with a physical control-panel bezel
+  (green START, red STOP, labels inside), placed at the bottom-left and
+  bottom-right of the hero ring
 - Power switch (master ON/OFF)
 - Run mode selector: With meter / No meter
 - Current status: Running, Stopped, Tripped (with reason)
-- Trip reset button (when tripped)
+- Trip reset button in its own row below Start/Stop (when tripped), double-tap to confirm
 - Power restored indicator
 - Quick stats: V, A, W (small display)
 
@@ -467,9 +473,13 @@ have caused the trip (specific to the active trip type(s) reported by
 only on explicit confirmation; cancelling leaves the trip active and the pump
 blocked. Message must use plain, everyday words and short sentences — no
 jargon such as "safety stop" or "impeller" — cover every active cause, and
-work with no trip-name data (generic fallback). Keep it lightweight — no new
-client-side libraries; reuse the existing native confirmation pattern so
-existing dialog-based tests keep working.
+work with no trip-name data (generic fallback). Use a two-tap pattern on the
+RESET button: the first tap changes its label to "Confirm Reset" and shows the
+cause/check message in a panel directly above the button (not only a temporary
+toast); the second tap clears the trip. Leaving the button
+untapped, a refresh, or a page reload leaves the trip active. Keep it
+lightweight — no new client-side libraries and no native confirm dialog for
+RESET.
 
 #### 7.3.2 Current-clamp question
 - When `/status` reports a pending clamp question, the Control page shows a
@@ -734,6 +744,7 @@ Before deployment, verify:
 - [ ] Zero current with voltage on both start checks triggers the clamp question instead of immediate Start failed
 - [ ] "Connected" answer gives Start failed; "Not Connected" switches to the persisted "No meter" run mode and clears trips
 - [ ] Run mode persists across reboot
+- [ ] Reconnected CT with steady current during a run automatically restores "With meter" mode
 - [ ] Power OFF disables Start/Stop/Reset and blocks every start request
 - [ ] Run mode offers only "With meter" and "No meter"
 - [ ] Schedule toggle is unavailable unless "With meter" is selected and the clock is valid

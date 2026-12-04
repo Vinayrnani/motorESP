@@ -2,9 +2,9 @@
 /*
  * tunnel_relay.js — Raw TCP reverse-tunnel relay for the motorESP pump controller.
  *
- *   Browser ──► Port B (8080, public HTTP) ──┐
+ *   Browser ──► Port B (18000, public HTTP) ──┐
  *                                            │  this relay
- *   ESP8266 ──► Port A (9000, outbound TCP) ─┘
+ *   ESP8266 ──► Port A (19000, outbound TCP) ─┘
  *
  * The ESP behind CGNAT keeps a persistent outbound TCP connection to Port A.
  * The ESP serves exactly ONE HTTP request at a time over that single stream,
@@ -18,15 +18,15 @@
  * If the ESP drops, the queue is kept and auto-flushed on reconnect.
  *
  * Zero dependencies:  node tunnel_relay.js
- * Env: TUNNEL_PORT (9000) · HTTP_PORT (8280) · IDLE_MS (90000)
+ * Env: TUNNEL_PORT (19000) · HTTP_PORT (18000) · IDLE_MS (90000)
  */
 
 'use strict';
 
 const net = require('net');
 
-const TUNNEL_PORT = parseInt(process.env.TUNNEL_PORT || '9000', 10);
-const HTTP_PORT   = parseInt(process.env.HTTP_PORT   || '8280', 10);
+const TUNNEL_PORT = parseInt(process.env.TUNNEL_PORT || '19000', 10);
+const HTTP_PORT   = parseInt(process.env.HTTP_PORT   || '18000', 10);
 const IDLE_MS     = parseInt(process.env.IDLE_MS     || '90000', 10);
 
 const MAX_BROWSERS  = 32;                 /* cloud VM — plenty of RAM/sockets */

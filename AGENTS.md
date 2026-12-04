@@ -49,7 +49,7 @@ The ESP is behind ISP CGNAT; remote access goes through an outbound raw-TCP
 tunnel to a VM relay (no port forwarding):
 
 ```
-Browser ──► VM :8280 (relay) ──► VM :9000 (tunnel) ◄── ESP dials OUT
+Browser ──► VM :18000 (relay) ──► VM :19000 (tunnel) ◄── ESP dials OUT
 ```
 
 - `tunnel_client.h` defines `TunnelWebServer` (subclass of `ESP8266WebServer`):
@@ -67,15 +67,22 @@ Browser ──► VM :8280 (relay) ──► VM :9000 (tunnel) ◄── ESP dia
   framed and FIFO-queued onto the single ESP stream; complete responses are
   routed back to the owning browser (Content-Length/chunked/bodyless).
   502 when no ESP; queue survives nothing — requests fail 502 on ESP drop.
-- systemd unit + install steps in `relay/README.md`. Ports: 9000 (tunnel,
-  must be public), 8280 (HTTP). Local test: `relay/test/fake_esp.js` + curl
-  against :8280. VM public IP: 68.233.98.190.
+- systemd unit + install steps in `relay/README.md`. Ports: 19000 (tunnel,
+  must be public), 18000 (HTTP). Local test: `relay/test/fake_esp.js` + curl
+  against :18000. VM public IP: 68.233.98.190.
+- **Reserved IoT port range (relay VM):** HTTP 18000-18099, ESP tunnels 19000-19099.
+  Current: motorESP HTTP=18000, motorESP tunnel=19000. Future IoT devices take
+  the next free port in each band (e.g. 18001 HTTP + 19001 tunnel). Keep both
+  bands on the same VM so one iptables rule set covers all IoT traffic.
+  See `docs/RESERVED_PORTS.md` for the full reservation, firewall rules, and
+  assignment rule.
 - **VM iptables gotcha**: this VM's INPUT chain ends with catch-all `REJECT
   icmp-host-prohibited` (Docker ports bypass it via FORWARD). The relay runs
-  as a plain process, so explicit ACCEPT rules for 9000/8280 are required or
-  the ESP's dial-in shows `No route to host` (fixed 2026-08-18, persisted via
-  `netfilter-persistent save`). Cloud ingress rules alone do not suffice;
-  the edge owning the public IP must forward 9000/8280 → 10.0.0.63.
+  as a plain process, so explicit ACCEPT rules for the IoT port bands are
+  required or the ESP's dial-in shows `No route to host` (fixed 2026-08-18,
+  persisted via `netfilter-persistent save`). Cloud ingress rules alone do
+  not suffice; the edge owning the public IP must forward 18000-18099 and
+  19000-19099 → 10.0.0.63.
 
 ## WiFi — Async State Machine (not blocking)
 
@@ -157,21 +164,9 @@ RUNNING → ST_STOPPING (stop pulse) → OFF
 4. **Mock mode** (no hardware): `/settings/api?enable=1&mockProfile=running|dryrun|oc|off` or `/settings/api?mock=1&mockVoltage=258`.
 5. **Acceptance matrix**: each protection trips with correct bit (2/4/8/16/64/128); trip survives /reboot; auto-retry schedules; permanent lockout after 3 fast faults; min-run/min-off blocks; critical-voltage start block; external manual start/stops; all pages HTTP 200; `/data/api` valid JSON.
 
-## Embedded Assets (no internet needed)
+## Dashboard assets (CDN, internet required)
 
-5 gzipped libraries compiled into firmware via `embedded_assets.h`:
-
-| Asset | Path |
-|-------|------|
-| Chart.js 4.4.7 | `/lib/chartjs/chart.umd.min.js` |
-| Dexie.js 3.2.2 | `/lib/dexie/dexie.min.js` |
-| Hammer.js | `/lib/hammerjs/hammer.min.js` |
-| chartjs-plugin-zoom | `/lib/chartjs-plugin-zoom/chartjs-plugin-zoom.min.js` |
-| Bootstrap 5 CSS | `/lib/bootstrap/css/bootstrap.min.css` |
-
-- Served with `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`.
-- Registered as routes in `setup()` via `EMBEDDED_ASSETS` table.
-- Web UI (`web_ui.h`) loads these paths — they resolve locally, not from CDN.
+Dashboard chart libraries are **not** embedded in firmware. `GET /dashboard` serves the dashboard HTML from flash, but Chart.js / Hammer.js / chartjs-plugin-zoom are loaded from pinned CDN URLs (jsDelivr). If the browser has no internet (AP mode or STA without internet), the dashboard shows a clear "Dashboard needs internet" message; Control/Settings/Data remain usable. `embedded_assets.h` is an empty stub kept for history.
 
 ## Web Endpoints
 

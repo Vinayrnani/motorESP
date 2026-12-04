@@ -3,7 +3,7 @@
  * motorESP — comprehensive Playwright functional test suite.
  * Runs against the live device via the reverse-tunnel relay:
  *   node test_all_functionalities.js [BASE_URL]
- * Default BASE_URL = http://localhost:8280 (tunnel relay).
+ * Default BASE_URL = http://localhost:18000 (tunnel relay).
  *
  * Covers: all pages (HTTP 200 + DOM), /status & JSON APIs, control UI,
  * settings + mock mode, protection trips via mock (OC bit 0x02, dry-run bit 0x04),
@@ -16,7 +16,7 @@
 
 const { chromium } = require('playwright');
 
-const BASE = process.argv[2] || 'http://localhost:8280';
+const BASE = process.argv[2] || 'http://localhost:18000';
 
 let pass = 0, fail = 0;
 function check(name, cond, detail = '') {

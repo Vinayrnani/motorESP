@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const BASE = 'http://localhost:8280';
+const BASE = 'http://localhost:18000';
 async function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 (async()=>{
   const browser=await chromium.launch({headless:true});

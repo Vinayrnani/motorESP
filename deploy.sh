@@ -9,7 +9,7 @@ rm -rf build/.cache
 echo "Copying firmware to firmware.bin..."
 cp build/motorESP.ino.bin firmware.bin
 
-RELAY_URL="${RELAY_URL:-http://127.0.0.1:8280}"
+RELAY_URL="${RELAY_URL:-http://127.0.0.1:18000}"
 RELAY_URL="${RELAY_URL%/}"
 
 echo "Checking for ESP on relay at $RELAY_URL..."

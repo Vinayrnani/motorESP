@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const BASE = 'http://localhost:8280';
+const BASE = 'http://localhost:18000';
 async function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 async function fetchRaw(page,path){const res=await page.request.get(BASE+path);let text='';try{text=await res.text();}catch(e){text='<unreadable>';}return {status:res.status(),text};}
 async function fetchJSON(page,path){const {status,text}=await fetchRaw(page,path);let json=null;try{json=JSON.parse(text);}catch(e){json={_parseError:e.message,_raw:text.slice(0,200)};}return {status,json,text,ok:status===200&&json!==null&&!json._parseError};}

@@ -72,19 +72,20 @@ struct __attribute__((packed)) LogEntry {
 #define SC_RUNNING_MERGED_PHYS       14
 #define SC_RUNNING_RETRY_MERGE_MANUAL 15
 #define SC_RUNNING_RETRY_MERGE_PHYS  16
-// STOPPING (17-19)
+// STOPPING (17-20)
 #define SC_STOPPING_MANUAL           17
 #define SC_STOPPING_SCHEDULE         18
 #define SC_STOPPING_MAXRUN           19
-// TRIPPED (20-25)
-#define SC_TRIPPED_OC                20
-#define SC_TRIPPED_DRYRUN            21
-#define SC_TRIPPED_OVERVOLT          22
-#define SC_TRIPPED_UNDERVOLT         23
-#define SC_TRIPPED_PZEM              24
-#define SC_TRIPPED_STARTFAIL         25
-// CONTROLLER (26)
-#define SC_CONTROLLER_OFF            26
+#define SC_STOPPING_EXTERNAL         20  // external current-collapse stop (0.5A for 1.5s)
+// TRIPPED (21-26)
+#define SC_TRIPPED_OC                21
+#define SC_TRIPPED_DRYRUN            22
+#define SC_TRIPPED_OVERVOLT          23
+#define SC_TRIPPED_UNDERVOLT         24
+#define SC_TRIPPED_PZEM              25
+#define SC_TRIPPED_STARTFAIL         26
+// CONTROLLER (27)
+#define SC_CONTROLLER_OFF            27
 
 // ============================================
 // GLOBALS

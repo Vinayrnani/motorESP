@@ -19,7 +19,7 @@
 #include "updates.h"
 #include "web_ui.h"
 #include "sector_viewer.h"
-#include "embedded_assets.h"
+// embedded_assets.h removed: dashboard libs load from CDN (internet required)
 #include "sat_manager.h"
 #include "ntp_sync.h"
 #include "tunnel_client.h"
@@ -82,6 +82,9 @@ unsigned long AUTORETRY_DELAY = 180000;
 uint8_t MAX_RETRIES = 3;
 uint8_t MAX_FAST_FAULTS = 3;
 unsigned long FAST_FAULT_WINDOW = 10000;
+#define CT_RESTORE_DEBOUNCE_MS 3000  // CT auto-restore: real current must hold this long
+#define CT_CHECK_TIMEOUT_MS 30000    // CT question: if no answer within 30s, stop pump for safety
+bool autoStartOnBoot = false;  // wait 5s after boot then start once (settings toggle)
 
 unsigned long PZEM_READ_INTERVAL_RUNNING = 1000;
 unsigned long PZEM_READ_INTERVAL_OFF = 5000;
@@ -149,6 +152,7 @@ struct DeviceSettings {
   uint32_t batchStartUnix;
   uint8_t fastFaultCount;
   uint8_t ctMissing;                // 0=normal checks, 1=current clamp not connected -> button-only
+  uint8_t autoStartOnBoot;          // 0=off (default), 1=wait 5s after boot then start once
 };
 
 // ============================================
@@ -183,6 +187,7 @@ bool stopPulsing = false;
 unsigned long verifyAt = 0;
 bool startVerifySecond = false;
 bool ctCheckPending = false;  // operator asked: is the current clamp connected? (transient)
+unsigned long ctCheckPendingSince = 0;  // when the CT question was asked
 bool ctMissing = false;       // persisted: current clamp not connected -> button-only mode
 bool startedWithoutMeter = false; // current run started with no valid PZEM meter
 
@@ -192,6 +197,9 @@ unsigned long dryViolSince = 0;
 unsigned long voltViolSince = 0;
 uint8_t voltViolType = 0;   // 0 none, 1 over, 2 under
 unsigned long extStopSince = 0;
+unsigned long ctRestoreSince = 0;  // CT auto-restore debounce: 0 = not accumulating
+bool bootAutoStartDone = false;    // auto-start-on-boot fires only once per boot
+unsigned long bootAutoStartReadySince = 0; // when PZEM became ready for boot auto-start
 
 // ============================================
 // SCHEDULE
@@ -420,7 +428,7 @@ void saveSettings() {
   settings.ocStartInstant = (uint8_t)OC_START_INSTANT;
   settings.batchStartUnix = batchStartUnix;
   settings.fastFaultCount = fastFaultCount;
-  settings.ctMissing = ctMissing ? 1 : 0;
+  settings.autoStartOnBoot = autoStartOnBoot ? 1 : 0;
   EEPROM.put(EEPROM_SETTINGS_MAGIC, settings);
   EEPROM.commit();
   settingsDirty = false;  // Item 9: cleared after successful write
@@ -490,7 +498,7 @@ void loadSettings() {
     OC_START_INSTANT = settings.ocStartInstant;
     batchStartUnix = settings.batchStartUnix;
     fastFaultCount = settings.fastFaultCount;
-    ctMissing = settings.ctMissing == 1 ? 1 : 0;  // old EEPROM byte may be unset
+    autoStartOnBoot = (settings.autoStartOnBoot == 1);
   } else {
     initConfigDefaults();
   }
@@ -521,6 +529,7 @@ void initConfigDefaults() {
   MAX_FAST_FAULTS = 3;
   FAST_FAULT_WINDOW = 10000;
   ctMissing = false;
+  autoStartOnBoot = false;
   PZEM_READ_INTERVAL_RUNNING = 1000;
   PZEM_READ_INTERVAL_OFF = 5000;
   LOG_INTERVAL_RUNNING = 5000;
@@ -560,6 +569,7 @@ void saveWifiCredentials(const char* ssid, const char* password) {
 bool startPump(uint8_t kind) {
   unsigned long now = millis();
   startBlockReason = 0;
+  ctRestoreSince = 0;  // new run starts a fresh CT auto-restore debounce
   if (pumpState != ST_OFF) { startBlockReason = 8; return false; }
   if (activeTrips || permanentLockout) { startBlockReason = 1; return false; }
   if (now < startFailBlockUntil) { startBlockReason = 2; return false; }
@@ -586,6 +596,7 @@ bool startPump(uint8_t kind) {
   ocViolSince = dryViolSince = voltViolSince = 0;
   voltViolType = 0;
   fireStartPulse();
+  logPumpData(pzem, currentStatusCode(), 0);  // force-log start action
   return true;
 }
 
@@ -596,16 +607,24 @@ void requestStop() {
   currentStopCode = SC_STOPPING_MANUAL;
   pumpState = ST_STOPPING;
   stateEnterTime = now;
+  lastStopTime = now;  // min-off countdown starts at button press, not after the pulse
   ctCheckPending = false;  // stop resolves the pending clamp question
+  ctRestoreSince = 0;  // operator stop starts a clean CT auto-restore debounce
   fireStopPulse();
+  logPumpData(pzem, currentStatusCode(), 0);  // force-log manual stop action
 }
 
 void forceStop() {
   if (pumpState != ST_RUNNING && pumpState != ST_STARTING) return;
   pumpState = ST_STOPPING;
   stateEnterTime = millis();
+  lastStopTime = millis();  // min-off countdown starts at button press, not after the pulse
   ctCheckPending = false;  // stop resolves the pending clamp question
+  ctRestoreSince = 0;  // operator stop starts a clean CT auto-restore debounce
+  ctCheckPending = false;  // stop resolves the pending clamp question
+  ctRestoreSince = 0;  // operator stop starts a clean CT auto-restore debounce
   fireStopPulse();
+  logPumpData(pzem, currentStatusCode(), 0);  // force-log forced stop action
 }
 
 void tripPump(uint8_t tripVal) {
@@ -628,6 +647,7 @@ void tripPump(uint8_t tripVal) {
     case STATE_PZEM_FAULT:       lastTripCode = SC_TRIPPED_PZEM; break;
     case STATE_START_FAIL:       lastTripCode = SC_TRIPPED_STARTFAIL; break;
   }
+  logPumpData(pzem, currentStatusCode(), 0);  // force-log trip action
   prevRunMerged = runIsMerged;
 
   // Fast fault tracking: recurred within FAST_FAULT_WINDOW of previous trip
@@ -670,9 +690,11 @@ void resetTrips() {
   startWasRetry = false;
   startVerifySecond = false;
   ctCheckPending = false;
+  ctRestoreSince = 0;  // operator reset starts a clean CT auto-restore debounce
   runIsMerged = false;
   prevRunMerged = false;
   saveActiveTrips();
+  logPumpData(pzem, currentStatusCode(), 0);  // force-log reset action
 }
 
 // ============================================
@@ -683,7 +705,9 @@ void enterButtonOnlyMode() {
   bool wasRunning = (pumpState == ST_RUNNING);
   ctMissing = true;
   ctCheckPending = false;
+  ctRestoreSince = 0;  // operator-owned run starts clean
   resetTrips();  // clears active trips / permanent lockout / retry timers, releases relays
+  unsigned long relayLiftAt = pulseStart ? (pulseStart + PULSE_DURATION) : millis();
   if (wasStarting) {
     // Pending start completes without PZEM current verification (operator-owned run)
     if (startPulsing) { relaysOff(); startPulsing = false; }
@@ -691,11 +715,13 @@ void enterButtonOnlyMode() {
   if (wasStarting || wasRunning) {
     // Operator-owned run: pending start completes / running pump continues without current verification
     pumpState = ST_RUNNING;
-    runStartTime = millis();
+    // Min-run timer starts when the start relay lifted, not when CT question was answered
+    runStartTime = wasStarting ? relayLiftAt : runStartTime;
     stateEnterTime = millis();
     ocViolSince = dryViolSince = voltViolSince = 0;
     voltViolType = 0;
   }
+  logPumpData(pzem, currentStatusCode(), 0);  // force-log button-only mode start action
 }
 
 // ============================================
@@ -770,6 +796,7 @@ void runStateMachine() {
         } else if (pzem.valid && pzem.voltage > 0 && pzem.current < NEAR_ZERO_CURRENT_A) {
           // Second read: clamp likely not connected — ask operator (Req 4.5.1)
           ctCheckPending = true;
+          ctCheckPendingSince = now;  // timestamp the question
           verifyAt = 0;  // stop further automatic verification
         } else {
           // Start failure — block retries for START_FAIL_BLOCK
@@ -785,6 +812,20 @@ void runStateMachine() {
       if (fastFaultCount > 0 && (now - runStartTime) > FAST_FAULT_WINDOW) fastFaultCount = 0;
       if ((now - runStartTime) > FAST_FAULT_WINDOW) retryCount = 0;
 
+      // CT auto-restore: real current held >= START_SUCCESS_CURRENT -> resume normal checks
+      if (ctMissing && pzem.valid && !useMockPZEM && pzem.current >= START_SUCCESS_CURRENT) {
+        if (ctRestoreSince == 0) ctRestoreSince = now;
+        if ((now - ctRestoreSince) >= CT_RESTORE_DEBOUNCE_MS) {
+          ctMissing = false;
+          startedWithoutMeter = false;
+          settingsDirty = true;  // mark dirty so saveSettings() persists the restored flag
+          saveSettings();        // exactly one write per auto-restore
+          ctRestoreSince = 0;
+        }
+      } else {
+        ctRestoreSince = 0;  // condition dropped — restart debounce
+      }
+
       if (!startedWithoutMeter && !ctMissing && !pzem.valid && !useMockPZEM) {
         // PZEM fault — fail-safe trip OFF (skipped when CT/meter was not present at start)
         tripPump(STATE_PZEM_FAULT);
@@ -796,10 +837,9 @@ void runStateMachine() {
         if (extStopSince == 0) extStopSince = now;
         if ((now - extStopSince) >= 1500) {
           extStopSince = 0;
-          pumpState = ST_OFF;
-          stateEnterTime = now;
-          lastStopTime = now;
-          relaysOff();
+          currentStopCode = SC_STOPPING_EXTERNAL;  // distinct code for external current-collapse stop
+          forceStop();  // always fire the stop relay pulse for safety
+          break;
         }
       } else {
         extStopSince = 0;
@@ -872,7 +912,6 @@ void runStateMachine() {
         stopPulsing = false;
         pumpState = ST_OFF;
         stateEnterTime = now;
-        lastStopTime = now;
       }
       break;
     }
@@ -1088,20 +1127,7 @@ void handleDataPage() {
   server.send(200, "text/html; charset=utf-8", DATA_HTML);
 }
 
-void handleLibAsset() {
-  String path = server.uri();
-  for (size_t i = 0; i < EMBEDDED_ASSETS_COUNT; i++) {
-    if (path == EMBEDDED_ASSETS[i].path) {
-      server.sendHeader("Content-Encoding", "gzip");
-      server.sendHeader("Cache-Control", "public, max-age=31536000, immutable");
-      server.send_P(200, EMBEDDED_ASSETS[i].mime_type,
-                    (const char*)EMBEDDED_ASSETS[i].data,
-                    EMBEDDED_ASSETS[i].len);
-      return;
-    }
-  }
-  server.send(404, "text/plain", "Not found");
-}
+// handleLibAsset removed: dashboard libs served from CDN
 
 String statesName(uint8_t trips) {
   String s;
@@ -1227,6 +1253,7 @@ void handleBootIds() {
     if (i > 0) json += ",";
     json += "{\"id\":" + String(bootSessions[i].bootId) +
             ",\"duration\":" + String(bootSessions[i].duration) +
+            ",\"startUnix\":" + String(bootSessions[i].startUnix) +
             ",\"totalWh\":" + String(bootSessions[i].totalWh) + "}";
   }
   json += "],\"currentBoot\":" + String(currentBootId) + "}";
@@ -1352,6 +1379,7 @@ String settingsJson() {
                 ",\"maxRunTime\":" + String(MAX_RUN_TIME / 1000) +
                 ",\"autoRetryDelay\":" + String(AUTORETRY_DELAY / 1000) +
                 ",\"maxRetries\":" + String(MAX_RETRIES) +
+                ",\"autoStartOnBoot\":" + String(autoStartOnBoot ? 1 : 0) +
                 ",\"maxFastFaults\":" + String(MAX_FAST_FAULTS) +
                 ",\"fastFaultWindow\":" + String(FAST_FAULT_WINDOW / 1000) +
                 ",\"pzemReadRunning\":" + String(PZEM_READ_INTERVAL_RUNNING / 1000) +
@@ -1411,6 +1439,7 @@ void handleSettingsApi() {
     if (server.hasArg("autoRetryDelay")) AUTORETRY_DELAY = (unsigned long)constrain(server.arg("autoRetryDelay").toInt(), 60, 3600) * 1000;
     if (server.hasArg("maxRetries")) MAX_RETRIES = constrain(server.arg("maxRetries").toInt(), 1, 10);
     if (server.hasArg("tripBehavior")) tripBehavior = (uint8_t)server.arg("tripBehavior").toInt();
+    if (server.hasArg("autoStartOnBoot")) autoStartOnBoot = server.arg("autoStartOnBoot") == "1";
 
     if (server.hasArg("logIntervalRunning")) LOG_INTERVAL_RUNNING = (unsigned long)constrain(server.arg("logIntervalRunning").toInt(), 5, 60) * 1000;
     if (server.hasArg("logIntervalOff")) LOG_INTERVAL_OFF = (unsigned long)constrain(server.arg("logIntervalOff").toInt(), 30, 600) * 1000;
@@ -1439,6 +1468,7 @@ void handleSettingsApi() {
         // Restore normal current checks
         ctMissing = false;
         ctCheckPending = false;
+        ctRestoreSince = 0;  // operator manual restore starts clean
       }
     }
     if (server.hasArg("ctAnswer")) {
@@ -1557,9 +1587,7 @@ void setup() {
   server.on("/settings/api", handleSettingsApi);
   server.on("/reboot", handleReboot);
   server.on("/timestamps", handleTimestamps);
-  for (size_t i = 0; i < EMBEDDED_ASSETS_COUNT; i++) {
-    server.on(EMBEDDED_ASSETS[i].path, handleLibAsset);
-  }
+  // /lib/* embedded assets removed: dashboard uses CDN
   httpUpdater.setup(&server);
   server.onNotFound([]() {
     // Root-relative redirect: works both on LAN (motorESP.local) and over the tunnel
@@ -1589,6 +1617,7 @@ void setup() {
     else if (activeTrips & STATE_TRIP_UNDERVOLT) lastTripCode = SC_TRIPPED_UNDERVOLT;
     else if (activeTrips & STATE_PZEM_FAULT) lastTripCode = SC_TRIPPED_PZEM;
     else if (activeTrips & STATE_START_FAIL) lastTripCode = SC_TRIPPED_STARTFAIL;
+    logPumpData(pzem, currentStatusCode(), 0);  // force-log boot-with-trip action
   }
 }
 
@@ -1602,12 +1631,51 @@ void loop() {
   server.handleClient();   // LAN clients first — they win idle-server races
   server.handleTunnelClient();
   static bool mdnsStarted = false;
-  if (!mdnsStarted && WiFi.getMode() != WIFI_OFF) {
+  static uint32_t mdnsLastIp = 0;
+  static WiFiMode_t mdnsLastMode = WIFI_OFF;
+  WiFiMode_t curMode = WiFi.getMode();
+  bool staReady = (WiFi.status() == WL_CONNECTED);
+  bool netReady = staReady || (curMode == WIFI_AP);
+  uint32_t curIp = staReady ? (uint32_t)WiFi.localIP() : (uint32_t)WiFi.softAPIP();
+  if (netReady && curIp != 0 && (!mdnsStarted || curIp != mdnsLastIp || curMode != mdnsLastMode)) {
+    if (mdnsStarted) MDNS.end();
     mdnsStarted = MDNS.begin("motorESP");
+    if (mdnsStarted) {
+      MDNS.addService("http", "tcp", 80);
+      mdnsLastIp = curIp;
+      mdnsLastMode = curMode;
+    }
+  } else if (!netReady && mdnsStarted) {
+    MDNS.end();
+    mdnsStarted = false;
+    mdnsLastIp = 0;
   }
   if (mdnsStarted) MDNS.update();
 
   unsigned long now = millis();
+  // CT question timeout: if operator doesn't answer within CT_CHECK_TIMEOUT_MS, stop the pump for safety
+  if (ctCheckPending && ctCheckPendingSince > 0 && (now - ctCheckPendingSince) >= CT_CHECK_TIMEOUT_MS) {
+    ctCheckPending = false;
+    pumpState = ST_OFF;
+    stateEnterTime = now;
+    relaysOff();
+    logPumpData(pzem, currentStatusCode(), 0);  // force-log CT timeout stop action
+  }
+  if (!bootAutoStartDone) {
+    if (!autoStartOnBoot) { bootAutoStartDone = true; }
+    else {
+      bool meterReady = ctMissing || useMockPZEM || pzem.valid;
+      if (!meterReady) {
+        if (now >= 30000UL) bootAutoStartDone = true;  // give up — no verified meter
+      } else {
+        if (bootAutoStartReadySince == 0) bootAutoStartReadySince = now;
+        if ((now - bootAutoStartReadySince) >= 5000UL) {
+          bootAutoStartDone = true;  // once per boot, even if start fails
+          startPump(START_KIND_MANUAL);
+        }
+      }
+    }
+  }
   unsigned long readInterval = (pumpState == ST_RUNNING || pumpState == ST_STARTING)
                                    ? PZEM_READ_INTERVAL_RUNNING : PZEM_READ_INTERVAL_OFF;
   if (now - lastPzemRead >= readInterval) {

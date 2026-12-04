@@ -1,5 +1,6 @@
 #include "sat_manager.h"
 #include <EEPROM.h>
+#include <sys/time.h>
 
 void prepareBootTable() {
   uint32_t lastKnownStartUnix = 0;
@@ -149,6 +150,14 @@ void handleTimestamps() {
         EEPROM.put(EEPROM_LAST_KNOWN_START_UNIX, prevStartUnix);
         EEPROM.write(EEPROM_LAST_KNOWN_BOOT_ID, currentBootId);
         EEPROM.commit();
+      }
+      // Apply browser-synced time to the system clock so schedules work in AP mode
+      uint32_t nowUnix = prevStartUnix + getBootUptime();
+      if (nowUnix > 1000000000) {
+        struct timeval tv;
+        tv.tv_sec = nowUnix;
+        tv.tv_usec = 0;
+        settimeofday(&tv, NULL);
       }
     }
 

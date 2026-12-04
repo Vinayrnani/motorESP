@@ -49,7 +49,7 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .test-badge{display:none;align-items:center;gap:6px;background:#fff7ed;color:#9a3412;padding:8px 14px;border-radius:12px;font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:10px;border:1px solid #fed7aa;box-shadow:0 2px 8px rgba(180,83,9,.08)}
 .test-badge.on{display:flex}
 
-.sch-bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(16,32,44,.05);animation:arrive .5s .08s both}
+.sch-bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:10px 0 4px;box-shadow:0 2px 8px rgba(16,32,44,.05);animation:arrive .5s .08s both}
 .sch-left{display:flex;align-items:center;gap:8px;min-width:0}
 .sch-cap{font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--ink)}
 .sch-count{font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:10px;background:#eef3f5;color:#64748b}
@@ -59,7 +59,7 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .gear-btn:hover{background:#eaf2f3;color:var(--accent)}
 .gear-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 
-.prot-bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:700;margin-bottom:12px;border:1px solid var(--line);background:#f8fafc;color:#475569}
+.prot-bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:700;margin-bottom:12px;border:1px solid var(--line);background:#f8fafc;color:#475569}
 .prot-bar.prot-ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
 .prot-bar.prot-inact{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
 .prot-left{display:flex;align-items:center;gap:6px}
@@ -152,6 +152,8 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 
 .sticky-ctrl{position:fixed;bottom:calc(52px + env(safe-area-inset-bottom,0));left:0;right:0;z-index:9;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);box-shadow:0 -10px 30px -18px rgba(16,32,44,.55);pointer-events:none;animation:fadeUp .5s .15s both}
 .sticky-ctrl>*{pointer-events:auto}
+.sticky-ctrl.empty{background:transparent;border-top:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+.sticky-ctrl.empty .actions{display:none}
 .sticky-inner{max-width:480px;margin:0 auto}
 .actions{display:flex;flex-direction:column;gap:8px;margin-bottom:2px}
 .act{min-height:44px;padding:9px 14px;border:none;border-radius:13px;font-size:14px;font-weight:800;letter-spacing:.04em;line-height:1.1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s,box-shadow .2s,filter .2s,opacity .2s}
@@ -159,12 +161,22 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .act:disabled{opacity:.42;cursor:not-allowed;transform:none;filter:grayscale(.35)}
 .act-sub{font-size:10px;font-weight:700;letter-spacing:.05em;opacity:.82;margin-top:1px;font-variant-numeric:tabular-nums}
 .act:not(:disabled) .act-sub{display:none}
-.act-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.go{background:linear-gradient(135deg,#14805f,#0f766e);color:#fff;box-shadow:0 6px 16px -6px rgba(15,118,110,.9);font-size:15px}
-.stop-btn{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;box-shadow:0 6px 16px -6px rgba(185,28,28,.85);font-size:15px}
+.go{background:linear-gradient(135deg,#22c55e,#059669);color:#fff;box-shadow:0 6px 16px -6px rgba(34,197,94,.85);font-size:15px}
+.stop-btn{background:linear-gradient(135deg,#ff4d4f,#dc2626);color:#fff;box-shadow:0 6px 16px -6px rgba(239,68,68,.85);font-size:15px}
+.panel-btn{--d:clamp(67px,17.5vw,80px);position:absolute;bottom:clamp(14px,3.5vw,20px);z-index:3;width:var(--d);height:var(--d);aspect-ratio:1/1;margin-bottom:calc(var(--d)/-2);border-radius:50%;border:3px solid rgba(8,17,26,.6);padding:3px 2px;overflow:hidden;font-size:clamp(12px,3.1vw,14px);letter-spacing:.04em;gap:1px;text-shadow:0 1px 3px rgba(0,0,0,.55);box-shadow:0 0 0 3px #a9b6c0,0 0 0 5px #475569,0 8px 16px -8px rgba(16,32,44,.7),inset 0 2px 3px rgba(255,255,255,.4),inset 0 -7px 12px rgba(0,0,0,.32)}
+.panel-btn.go{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.55),rgba(255,255,255,0) 58%),linear-gradient(145deg,#22c55e,#059669)}
+.panel-btn.stop-btn{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%),linear-gradient(145deg,#ff4d4f,#dc2626)}
+.panel-btn .act-sub{font-size:9px;letter-spacing:.01em;line-height:1.15;opacity:.9;margin-top:0}
+#btnStart{left:0;margin-left:calc(var(--d)/-2)}
+#btnStop{right:0;margin-right:calc(var(--d)/-2)}
+.panel-btn:active:not(:disabled){transform:scale(.95);filter:brightness(.94);box-shadow:0 0 0 3px #a9b6c0,0 0 0 5px #475569,inset 0 3px 8px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.3)}
 .reset-btn{background:#e7eef1;color:#52677a;font-size:12px;border-radius:11px;font-weight:700}
 .reset-btn:not(:disabled){background:linear-gradient(135deg,#475569,#334155);color:#fff;box-shadow:0 4px 12px -5px rgba(51,65,85,.8)}
 .reset-btn[hidden]{display:none}
+.reset-cause{display:none;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:12px;line-height:1.45;font-weight:600;box-shadow:0 6px 16px -10px rgba(124,45,18,.5)}
+.reset-cause.on{display:block}
+.reset-btn.reset-arm{box-shadow:0 0 0 3px rgba(15,118,110,.45),0 4px 12px -5px rgba(51,65,85,.8);animation:pulse-arm 1s ease-in-out infinite}
+@keyframes pulse-arm{50%{opacity:.8}}
 
 .floating-msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);z-index:100;background:#10202c;color:#fff;padding:9px 16px;border-radius:10px;font-size:12px;font-weight:700;box-shadow:0 10px 24px -10px rgba(16,32,44,.8);max-width:calc(100vw - 24px);text-align:center;display:none;pointer-events:none;animation:drop .25s both}
 .floating-msg.good{background:var(--ok)}.floating-msg.bad{background:var(--danger)}.floating-msg.info{background:var(--accent-2)}
@@ -177,6 +189,10 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .tab-bar svg{width:20px;height:20px;stroke-width:2;stroke:currentColor;fill:none;flex-shrink:0}
 
 .offline-toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#9a3412;color:#fff;padding:6px 14px;border-radius:10px;font-size:11px;font-weight:700;z-index:99;display:none;max-width:calc(100vw - 24px);box-shadow:0 8px 20px -8px rgba(154,52,18,.85)}
+.info-tip{position:relative;display:inline-block;margin-left:5px;color:#3b82f6;font-size:13px;font-weight:700;cursor:help;-webkit-user-select:none;user-select:none;vertical-align:middle}
+.info-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;font-size:11px;line-height:1.45;font-weight:400;padding:8px 10px;border-radius:8px;white-space:normal;text-align:left;width:max-content;max-width:min(260px,78vw);z-index:30;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+.info-tip:hover .tip,.info-tip.tap .tip{display:block}
+@media(max-width:600px){.info-tip .tip{position:fixed;left:50%;transform:translateX(-50%);bottom:auto;top:14vh;max-width:86vw}}
 
 .ct-ask{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(16,32,44,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .ct-ask.on{display:flex}
@@ -185,13 +201,14 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .ct-obs{display:block;color:var(--muted)}
 .ct-q{display:block;margin-top:5px;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1.3}
 .ct-hint{display:block;margin-top:7px;font-size:11px;color:var(--muted);line-height:1.45}
+.ct-timer{margin-top:13px;text-align:center;font-size:12px;font-weight:600;color:var(--warn);letter-spacing:.01em}
 .ct-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .ct-btns .act{font-size:13px;letter-spacing:.02em}
 body.ct-open{overflow:hidden}
 @keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fadeUp{from{opacity:0}to{opacity:1}}
 @keyframes drop{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
-@media(prefers-reduced-motion:reduce){.hdr,.hero,.reason-card.on,.mode-row,.sticky-ctrl,.floating-msg,.ct-card{animation:none}.ring-alarm .ring-circle{animation:none}.act,.mode-btn{transition:none}}
+@media(prefers-reduced-motion:reduce){.hdr,.hero,.reason-card.on,.mode-row,.sticky-ctrl,.floating-msg,.ct-card{animation:none}.ring-alarm .ring-circle{animation:none}.reset-btn.reset-arm{animation:none}.act,.mode-btn{transition:none}}
 </style>
 </head>
 <body>
@@ -200,6 +217,7 @@ body.ct-open{overflow:hidden}
 <div class="ct-ask" id="ctAsk" role="dialog" aria-modal="true" aria-labelledby="ctAskText" aria-hidden="true">
   <div class="ct-card">
     <p class="ct-ask-text" id="ctAskText"><span class="ct-obs">The power meter shows voltage but no amps.</span><span class="ct-q">Is the current clamp connected?</span><span class="ct-hint">(The black round coil around the incoming line wire.)</span></p>
+    <div class="ct-timer" id="ctTimer">Respond in <span id="ctSeconds">10</span>s — otherwise the motor stays stopped</div>
     <div class="ct-btns">
       <button type="button" class="act go" id="ctConnected">Connected</button>
       <button type="button" class="act reset-btn" id="ctMissing">Not Connected</button>
@@ -209,7 +227,7 @@ body.ct-open{overflow:hidden}
 <div class="sch-modal" id="schModal" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="sch-sheet">
     <div class="sch-sheet-hdr"><h2>Schedules</h2><button type="button" class="sch-close" id="schClose" aria-label="Close">&times;</button></div>
-    <div id="schModalHint" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px"><div id="schModalHint" style="font-size:11px;color:var(--muted);flex:1"></div><button type="button" id="schSyncBtn" class="act go" style="padding:6px 10px;font-size:11px;flex:0 0 auto;width:auto;min-height:0;border-radius:8px">Sync time</button></div>
     <div id="schSlots"></div>
     <button type="button" class="act go sch-save" id="schSaveBtn">SAVE SCHEDULES</button>
   </div>
@@ -225,6 +243,31 @@ body.ct-open{overflow:hidden}
 
   <div class="test-badge" id="testBanner">Test readings are ON</div>
 
+  <div class="prot-bar" id="protBar">
+    <div class="prot-left"><span class="prot-dot"></span><span>Protection: <b id="protState">--</b></span></div>
+    <div class="prot-reason" id="protReason"></div>
+  </div>
+
+  <div class="hero ring-stop" id="heroWrap">
+    <div class="hero-ring">
+      <button class="act go panel-btn" id="btnStart" type="button" aria-label="Start pump">START<span class="act-sub"></span></button>
+      <div class="jewel volt j-off" id="gVolt" title="Mains voltage"><span class="jewel-val" id="gvVolt">--</span><span class="jewel-lbl">Volts</span></div>
+      <div class="jewel curr j-off" id="gCurr"><span class="jewel-val" id="gvCurr">--</span><span class="jewel-lbl">Amps</span></div>
+      <div class="ring-circle"><span class="status-icon" id="statusIcon">&#9889;</span><div class="hero-status stop" id="statusBig">Off</div><div class="hero-desc" id="statusPlain">Getting the latest readings…</div></div>
+      <div class="jewel pwr j-off" id="gPwr" title="Power being used"><span class="jewel-val" id="gvPwr">--</span><span class="jewel-lbl">Watts</span></div>
+      <div class="jewel pf j-off" id="gPf" title="Power factor"><span class="jewel-val" id="gvPf">--</span><span class="jewel-lbl">PF</span></div>
+      <div class="jewel timer j-off" id="gTimer" title="Run time"><span class="jewel-val" id="gvTimer">--</span><span class="jewel-lbl">Run<span class="timer-info" id="timerInfo" title="Run time">&#128336;</span></span></div>
+      <button class="act stop-btn panel-btn" id="btnStop" type="button" aria-label="Stop pump">STOP<span class="act-sub"></span></button>
+    </div>
+    <div class="hero-tags" id="heroTags"></div>
+  </div>
+
+  <div class="reason-card" id="reasonPanel">
+    <div class="reason-banner rb-warn" id="reasonBanner"></div>
+    <div class="reason-detail" id="reasonDetail"></div>
+    <div class="reason-action" id="reasonAction"></div>
+  </div>
+
   <div class="sch-bar">
     <div class="sch-left">
       <span class="sch-cap">Schedule</span>
@@ -236,38 +279,12 @@ body.ct-open{overflow:hidden}
       <button type="button" class="gear-btn" id="schGearBtn" title="Edit schedules" aria-label="Edit schedules"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
     </div>
   </div>
-
-  <div class="prot-bar" id="protBar">
-    <div class="prot-left"><span class="prot-dot"></span><span>Protection: <b id="protState">--</b></span></div>
-    <div class="prot-reason" id="protReason"></div>
-  </div>
-
-  <div class="hero ring-stop" id="heroWrap">
-    <div class="hero-ring">
-      <div class="jewel volt j-off" id="gVolt" title="Mains voltage"><span class="jewel-val" id="gvVolt">--</span><span class="jewel-lbl">Volts</span></div>
-      <div class="jewel curr j-off" id="gCurr"><span class="jewel-val" id="gvCurr">--</span><span class="jewel-lbl">Amps</span></div>
-      <div class="ring-circle"><span class="status-icon" id="statusIcon">&#9889;</span><div class="hero-status stop" id="statusBig">Off</div><div class="hero-desc" id="statusPlain">Getting the latest readings…</div></div>
-      <div class="jewel pwr j-off" id="gPwr" title="Power being used"><span class="jewel-val" id="gvPwr">--</span><span class="jewel-lbl">Watts</span></div>
-      <div class="jewel pf j-off" id="gPf" title="Power factor"><span class="jewel-val" id="gvPf">--</span><span class="jewel-lbl">PF</span></div>
-      <div class="jewel timer j-off" id="gTimer" title="Run time"><span class="jewel-val" id="gvTimer">--</span><span class="jewel-lbl">Run<span class="timer-info" id="timerInfo" title="Longest allowed run time">&#9432;</span></span></div>
-    </div>
-    <div class="hero-tags" id="heroTags"></div>
-  </div>
-
-  <div class="reason-card" id="reasonPanel">
-    <div class="reason-banner rb-warn" id="reasonBanner"></div>
-    <div class="reason-detail" id="reasonDetail"></div>
-    <div class="reason-action" id="reasonAction"></div>
-  </div>
 </div>
 
-<div class="sticky-ctrl">
+<div class="sticky-ctrl empty" id="stickyCtrl">
   <div class="sticky-inner">
+    <div class="reset-cause" id="resetCause"></div>
     <div class="actions">
-      <div class="act-row">
-        <button class="act go" id="btnStart" type="button" aria-label="Start pump">START<span class="act-sub"></span></button>
-        <button class="act stop-btn" id="btnStop" type="button" aria-label="Stop pump">STOP<span class="act-sub"></span></button>
-      </div>
       <button class="act reset-btn" id="btnReset" type="button" hidden disabled aria-label="Reset safety stop">RESET<span class="act-sub"></span></button>
     </div>
   </div>
@@ -296,9 +313,9 @@ const RESET_CHECKS={Overcurrent:'Too much power. Check nothing is blocking the p
   PZEMFault:'Meter not responding. Check its wires are connected.',
   StartFail:'Would not start. Check the switch, fuse and wires.'};
 function isCurrentTrip(n){return n==='Overcurrent'||n==='DryRun'||n==='StartFail'}
-const CODE_LBL=['Off','Starting from the app','Starting on schedule','Starting from the wall switch','Restarting after a stop (app)','Restarting after a stop (schedule)','Restarting after a stop (wall switch)','Running from the app','Running on schedule','Running from the wall switch','Restarted after a stop (app)','Restarted after a stop (schedule)','Restarted after a stop (wall switch)','Running on app and schedule','Running on wall switch and schedule','Restarted after a stop (app and schedule)','Restarted after a stop (wall switch and schedule)','Stopping from the app','Stopping on schedule','Stopping — run time finished','Stopped — overload','Stopped — no water','Stopped — voltage too high','Stopped — voltage too low','Stopped — meter not responding','Stopped — motor did not start','Control is off'];
+const CODE_LBL=['Off','Starting from the app','Starting on schedule','Starting from the wall switch','Restarting after a stop (app)','Restarting after a stop (schedule)','Restarting after a stop (wall switch)','Running from the app','Running on schedule','Running from the wall switch','Restarted after a stop (app)','Restarted after a stop (schedule)','Restarted after a stop (wall switch)','Running on app and schedule','Running on wall switch and schedule','Restarted after a stop (app and schedule)','Restarted after a stop (wall switch and schedule)','Stopping from the app','Stopping on schedule','Stopping — run time finished','Stopping — external current collapse','Stopped — overload','Stopped — no water','Stopped — voltage too high','Stopped — voltage too low','Stopped — meter not responding','Stopped — motor did not start','Control is off'];
 const CAUSES_STARTFAIL='Possible causes: a faulty switch, a blown fuse, a stuck motor, or a broken wire';
-const CODE_TIP=['','Starting — the app asked the pump to start.','Starting — the set start time was reached.','Starting — the wall switch started the pump.','Starting again after a safety stop that came from the app.','Starting again after a safety stop that came from the schedule.','Starting again after a safety stop that came from the wall switch.','Running — started from the app.','Running — the schedule is on.','Running — started by the wall switch.','Running again after a safety stop that came from the app.','Running again after a safety stop that came from the schedule.','Running again after a safety stop that came from the wall switch.','Running because the schedule and the app both asked for it.','Running because the schedule and the wall switch both asked for it.','Running again after a safety stop, from the app and schedule.','Running again after a safety stop, from the wall switch and schedule.','Stopping — the app asked the pump to stop.','Stopping — the set stop time was reached.','Stopping — the pump has run long enough.','Stopped — the pump drew too much power.','Stopped — no water was detected.','Stopped — the voltage was too high.','Stopped — the voltage was too low.','Stopped — the meter stopped responding.',CAUSES_STARTFAIL,'Pump control is off. Readings are still shown.'];
+const CODE_TIP=['','Starting — the app asked the pump to start.','Starting — the set start time was reached.','Starting — the wall switch started the pump.','Starting again after a safety stop that came from the app.','Starting again after a safety stop that came from the schedule.','Starting again after a safety stop that came from the wall switch.','Running — started from the app.','Running — the schedule is on.','Running — started by the wall switch.','Running again after a safety stop that came from the app.','Running again after a safety stop that came from the schedule.','Running again after a safety stop that came from the wall switch.','Running because the schedule and the app both asked for it.','Running because the schedule and the wall switch both asked for it.','Running again after a safety stop, from the app and schedule.','Running again after a safety stop, from the wall switch and schedule.','Stopping — the app asked the pump to stop.','Stopping — the set stop time was reached.','Stopping — the pump has run long enough.','Stopping — the current stopped flowing. Check if water stopped.','Stopped — the pump drew too much power.','Stopped — no water was detected.','Stopped — the voltage was too high.','Stopped — the voltage was too low.','Stopped — the meter stopped responding.',CAUSES_STARTFAIL,'Pump control is off. Readings are still shown.'];
 let _offlineEl=null, _offlineT=null;
 function setupOffline(){
   _offlineEl=$('offlineToast');
@@ -350,6 +367,19 @@ function closeSchModal(){const m=$('schModal');m.classList.remove('on');m.setAtt
 $('schGearBtn').onclick=openSchModal;
 $('schClose').onclick=closeSchModal;
 $('schModal').addEventListener('click',e=>{if(e.target===$('schModal'))closeSchModal()});
+$('schSyncBtn').onclick=async()=>{
+  const b=$('schSyncBtn');if(b.disabled)return;
+  const old=b.textContent;b.disabled=true;b.textContent='Syncing…';
+  try{
+    const s=await(await fetch('/status')).json();
+    const startUnix=Math.floor(Date.now()/1000)-(s.uptimeSec||0);
+    const body=JSON.stringify([{bootId:s.bootId||0,startUnix,duration:0}]);
+    const r=await fetch('/timestamps',{method:'PUT',headers:{'Content-Type':'application/json'},body});
+    const j=await r.json().catch(()=>({}));
+    if(j.synced){b.textContent='✓ Synced';$('schModalHint').textContent='✓ Controller clock is synced';feed('✓ Time synced from browser','good');setTimeout(()=>{b.textContent=old;b.disabled=false},2000)}
+    else{b.textContent=old;b.disabled=false;feed('✗ Sync failed','bad')}
+  }catch(e){b.textContent=old;b.disabled=false;feed('✗ Sync failed — unreachable','bad')}
+};
 $('schSaveBtn').onclick=async()=>{
   const p=new URLSearchParams();
   for(let i=0;i<3;i++){
@@ -388,21 +418,52 @@ function plainMsg(t){
 function feed(m,cls){const el=$('msg');el.textContent=m;el.className='floating-msg '+(cls||'info');el.style.display='block';clearTimeout(feed._t);feed._t=setTimeout(()=>{el.style.display='none'},6000)}
 function doAct(a){return fetch('/control?action='+a).then(r=>r.text()).then(m=>{feed(plainMsg(m),m.indexOf('OK')>=0?'good':(m.indexOf('BLOCKED')>=0?'bad':'info'));window.scrollTo({top:0,behavior:'smooth'});setTimeout(refresh,300)}).catch(()=>feed('Could not reach the controller. Please try again.','bad'))}
 $('btnStart').onclick=()=>doAct('start');
-$('btnStop').onclick=()=>doAct('stop');
+$('btnStop').onclick=function(){
+  if(S && S.scheduleActive===1 && (S.pumpState==='RUNNING'||S.pumpState==='STARTING')){
+    if(!confirm('The pump is running on a scheduled start. Do you really want to stop the pump?'))return;
+  }
+  doAct('stop');
+};
 function resetPrompt(){
   const s=S||{},names=String(s.tripNames||'').split(' ').filter(function(n){return n&&n!=='NONE'&&n!=='PERMANENT'});
   const lines=names.map(function(n){return RESET_CHECKS[n]||'The pump stopped. Check why it stopped.'});
   if(s.permanentLockout)lines.push('It failed to start again and again. Check the switch, fuse and wires.');
   if(!lines.length)lines.push('The pump stopped. Check why it stopped.');
-  return 'The pump stopped because:\n\n• '+lines.join('\n• ')+'\n\nDid you check this?\nOK = yes, reset and allow starting.\nCancel = no, keep it stopped.';
+  return 'The pump stopped because: '+lines.join(' ')+' Did you check? Tap Reset again to confirm.';
 }
-$('btnReset').onclick=()=>{if(confirm(resetPrompt()))doAct('reset')};
+$('btnReset').onclick=function(){
+  const b=this;
+  if(b.dataset.armed==='1'){
+    b.dataset.armed='0';
+    if(b._t){clearTimeout(b._t);b._t=null}
+    b.classList.remove('reset-arm');
+    $('resetCause').classList.remove('on');
+    setBtn(b,false,'Reset','');
+    doAct('reset');
+    return;
+  }
+  b.dataset.armed='1';
+  setBtn(b,false,'Confirm Reset','');
+  b.classList.add('reset-arm');
+  const msg=resetPrompt();
+  feed(msg,'info');
+  const c=$('resetCause');
+  c.textContent=msg;
+  c.classList.add('on');
+  clearTimeout(b._t);
+  b._t=setTimeout(function(){
+    b.dataset.armed='0';
+    b.classList.remove('reset-arm');
+    $('resetCause').classList.remove('on');
+    if(!b.hidden)setBtn(b,false,'Reset','');
+  },5000);
+};
 
 function fmtCountdown(sec){if(!sec||sec<=0)return'not scheduled';const m=Math.floor(sec/60),s=sec%60;return(m?m+'m ':'')+s+'s'}
-let S={},pollTime=0,prevCtPending=0;
-function showCtAsk(){const d=$('ctAsk');if(d.classList.contains('on'))return;d.classList.add('on');d.setAttribute('aria-hidden','false');document.body.classList.add('ct-open');const b=$('ctConnected');if(b&&b.focus)b.focus()}
+let S={},pollTime=0,prevCtPending=0,ctDeadline=0,ctTick=null;
+function showCtAsk(){const d=$('ctAsk');if(d.classList.contains('on'))return;d.classList.add('on');d.setAttribute('aria-hidden','false');document.body.classList.add('ct-open');ctDeadline=Date.now()+10000;$('ctSeconds').textContent='10';if(ctTick)clearInterval(ctTick);ctTick=setInterval(function(){$('ctSeconds').textContent=String(Math.max(0,Math.ceil((ctDeadline-Date.now())/1000)));if(Date.now()>=ctDeadline){clearInterval(ctTick);ctTick=null;hideCtAsk();feed('No response — current clamp not confirmed. Pump stopped for safety. Answer Connected or Not Connected to restart.','info');}},1000);reschedule();const b=$('ctConnected');if(b&&b.focus)b.focus()}
 function hideCtAsk(){const d=$('ctAsk');d.classList.remove('on');d.setAttribute('aria-hidden','true');document.body.classList.remove('ct-open')}
-function answerCt(ans){const d=$('ctAsk');if(!d.classList.contains('on'))return;hideCtAsk();fetch('/settings/api?ctAnswer='+ans).catch(function(){}).then(function(){refresh()})}
+function answerCt(ans){const d=$('ctAsk');if(!d.classList.contains('on'))return;if(ctTick){clearInterval(ctTick);ctTick=null}hideCtAsk();fetch('/settings/api?ctAnswer='+ans).catch(function(){}).then(function(){refresh()})}
 $('ctConnected').onclick=function(){answerCt('connected')};
 $('ctMissing').onclick=function(){answerCt('missing')};
 function calcTimers(o){
@@ -431,9 +492,8 @@ async function refresh(){
       pb.className='prot-bar prot-ok';ps.textContent='Active';pr.innerHTML='';
     }else{
       pb.className='prot-bar prot-inact';ps.textContent='Inactive';
-      const why=!meterOk?'Meter not available':'CT not connected';
       const tip=!meterOk?'Power meter is not responding. Voltage, overload, and dry-run protections are inactive.':'Current clamp (CT) is not connected. Overload and dry-run protections are inactive.';
-      pr.innerHTML=why+'<span class="info-tip">ⓘ<span class="tip">'+tip+'</span></span>';
+      pr.innerHTML='<span class="info-tip">ⓘ<span class="tip">'+tip+'</span></span>';
     }
 
     let vClass='j-na',cClass='j-na',wClass='j-na',pClass='j-na';
@@ -452,7 +512,7 @@ async function refresh(){
     $('gvPwr').textContent=ctOk?s.power.toFixed(0):'NA';
     $('gvPf').textContent=ctOk?(s.current>0.5?s.pf.toFixed(2):'--'):'NA';
     const el=s.runElapsed||0;const eh=Math.floor(el/3600),em=Math.floor((el%3600)/60);
-    $('gvTimer').textContent=(s.pumpState==='RUNNING'||s.pumpState==='STARTING')?(eh?eh+'h'+String(em).padStart(2,'0')+'m':em+'m'):'--';
+    $('gvTimer').textContent=(s.pumpState==='RUNNING'||s.pumpState==='STARTING')?(eh?eh+':'+String(em).padStart(2,'0'):em+'m'):'--';
     $('gVolt').className='jewel volt '+vClass;
     $('gCurr').className='jewel curr '+cClass;
     $('gPwr').className='jewel pwr '+wClass;
@@ -460,19 +520,24 @@ async function refresh(){
     $('gTimer').className='jewel timer '+((s.pumpState==='RUNNING'||s.pumpState==='STARTING')?'j-normal':'j-off');
 
     const big=$('statusBig'),plain=$('statusPlain'),wrap=$('heroWrap'),icon=$('statusIcon');
-    const sc=s.statusCode,scTip=(sc>0&&sc<27)?'<span class="info-tip">ⓘ<span class="tip">'+(CODE_TIP[sc]||'')+'</span></span>':'';
-    if(s.pumpState==='RUNNING'){big.className='hero-status ok';big.innerHTML=(CODE_LBL[sc]||'Running')+scTip;wrap.className='hero ring-ok';icon.textContent='⚡';plain.textContent='Running normally.'}
-    else if(s.pumpState==='STARTING'){big.className='hero-status ok';big.innerHTML=(CODE_LBL[sc]||'Starting')+scTip;wrap.className='hero ring-ok';icon.textContent='🔄';plain.textContent='Starting…'}
-    else if(s.pumpState==='TRIPPED'){const ctHide=s.ctMissing===1&&(sc===20||sc===21||sc===25);big.className='hero-status alarm';big.innerHTML=(ctHide?'Safety stop active':(CODE_LBL[sc]||'Safety stop active'))+(ctHide?'':scTip);wrap.className='hero ring-alarm';icon.textContent='⚠\uFE0E';
+    const sc=s.statusCode,scTip=(sc>0&&sc<28)?'<span class="info-tip">ⓘ<span class="tip">'+(CODE_TIP[sc]||'')+'</span></span>':'';
+    function startSource(code){
+      const m={7:'App',8:'Schedule',9:'Manual (wall switch)',10:'App',11:'Schedule',12:'App + Schedule',13:'Manual + Schedule',14:'App + Schedule',15:'Manual + Schedule',16:'Manual + Schedule'};
+      return m[code]||'';
+    }
+    if(s.pumpState==='RUNNING'){big.className='hero-status ok';big.textContent='RUNNING';wrap.className='hero ring-ok';icon.textContent='⚡';const src=startSource(sc);plain.textContent=src?'Started from '+src+'.':'Running.'}
+    else if(s.pumpState==='STARTING'){big.className='hero-status ok';big.textContent='STARTING';wrap.className='hero ring-ok';icon.textContent='🔃';const src=startSource(sc);plain.textContent=src?'Starting from '+src+'…':'Starting…'}
+    else if(s.pumpState==='TRIPPED'){const ctHide=s.ctMissing===1&&(sc===21||sc===22||sc===26);big.className='hero-status alarm';big.innerHTML=(ctHide?'Safety stop active':(CODE_LBL[sc]||'Safety stop active'))+(ctHide?'':scTip);wrap.className='hero ring-alarm';icon.textContent='⚠\uFE0E';
       const names=(s.tripNames||'').split(' ').filter(n=>n&&!(s.ctMissing===1&&isCurrentTrip(n)));const lines=names.map(n=>TRIP_PLAIN[n]||n).filter(Boolean);
        plain.textContent=(s.permanentLockout?s.fastFaultCount+' failed starts — the pump is locked. Press Reset.':(lines.length?'Stopped for safety: '+lines.join('; ')+'. Press Reset, then Start.':(s.ctMissing===1?'Stopped for safety. Press Reset, then Start.':'Stopped for safety: a problem. Press Reset, then Start.')))}
-    else{big.className='hero-status stop';big.textContent='Stopped';wrap.className='hero ring-stop';icon.textContent='⏸\uFE0E';
+    else{big.className='hero-status stop';big.textContent='Stopped';wrap.className='hero ring-stop';icon.textContent='⏹\uFE0E';
       plain.textContent=s.maxRunTimeStop?'Stopped because the run time finished.':(!s.pzemValid&&!s.mock)?'Pump is idle. No power meter was found.':'Pump is idle.'}
 
     updateHeroTags(s);
     updateReasonPanel(s);
 
     refreshButtons(s);
+    if($('ctAsk').classList.contains('on')&&s.pzemValid&&s.current>=0.5){answerCt('connected')}
     if(s.ctCheckPending===1){
       if(prevCtPending!==1){prevCtPending=1;showCtAsk()}
     }else{prevCtPending=0;hideCtAsk()}
@@ -500,8 +565,14 @@ function refreshButtons(s){
   setBtn($('btnStop'),stopDisabled,stopMsg,stopCnt);
   const resetNeeded=(tripped||!!s.trips||!!s.permanentLockout);
   const resetBtn=$('btnReset');
+  if(!resetNeeded&&resetBtn.dataset.armed==='1'){ $('resetCause').classList.remove('on');
+    resetBtn.dataset.armed='0';
+    if(resetBtn._t){clearTimeout(resetBtn._t);resetBtn._t=null}
+    resetBtn.classList.remove('reset-arm');
+  }
   resetBtn.hidden=!resetNeeded;
-  setBtn(resetBtn,!resetNeeded,'Reset','');
+  $('stickyCtrl').classList.toggle('empty',resetBtn.hidden);
+  setBtn(resetBtn,!resetNeeded,(resetNeeded&&resetBtn.dataset.armed==='1')?'Confirm Reset':'Reset','');
 }
 function updateHeroTags(s){
   const tags=[];
@@ -548,7 +619,10 @@ function tickLocal(){
   calcTimers(L);
   refreshButtons(L);updateHeroTags(L);updateReasonPanel(L);
 }
-setInterval(refresh,3000);refresh();setInterval(tickLocal,1000);
+const NORMAL_POLL_MS=8000,CT_POLL_MS=1000;
+let pollTimer=null;
+function reschedule(){clearTimeout(pollTimer);pollTimer=setTimeout(function(){refresh();reschedule()},$('ctAsk').classList.contains('on')?CT_POLL_MS:NORMAL_POLL_MS)}
+reschedule();refresh();setInterval(tickLocal,1000);
 document.addEventListener('touchstart',function(e){var t=e.target.closest?e.target.closest('.info-tip'):null;if(t){e.preventDefault();var tips=document.querySelectorAll('.info-tip');for(var i=0;i<tips.length;i++){if(tips[i]===t){openTipIdx=(openTipIdx===i)?-1:i;break}}applyTip()}else{openTipIdx=-1;applyTip()}},{passive:false});
 document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.info-tip'))){openTipIdx=-1;applyTip()}});
 $('timerInfo').addEventListener('click',function(e){
@@ -579,9 +653,9 @@ const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>motorESP - Dashboard</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💧%3C/text%3E%3C/svg%3E">
-<script src="/lib/chartjs/chart.umd.min.js"></script>
-<script src="/lib/hammerjs/hammer.min.js"></script>
-<script src="/lib/chartjs-plugin-zoom/chartjs-plugin-zoom.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" onerror="window.__dashNoNet=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" onerror="window.__dashNoNet=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js" onerror="window.__dashNoNet=1"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-serif;background:radial-gradient(800px 360px at 8% -8%,rgba(15,118,110,.13),transparent 62%),radial-gradient(680px 360px at 105% 4%,rgba(14,116,144,.11),transparent 60%),#eef3f5;color:#10202c;min-height:100dvh}
@@ -620,6 +694,10 @@ body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-ser
 .tab-bar a:active{opacity:.7}
 .tab-bar svg{width:20px;height:20px;stroke-width:2;stroke:currentColor;fill:none;flex-shrink:0}
 .offline-toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#9a3412;color:#fff;padding:6px 14px;border-radius:10px;font-size:11px;font-weight:700;z-index:99;display:none;max-width:calc(100vw - 24px);box-shadow:0 8px 20px -8px rgba(154,52,18,.85)}
+.info-tip{position:relative;display:inline-block;margin-left:5px;color:#3b82f6;font-size:13px;font-weight:700;cursor:help;-webkit-user-select:none;user-select:none;vertical-align:middle}
+.info-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;font-size:11px;line-height:1.45;font-weight:400;padding:8px 10px;border-radius:8px;white-space:normal;text-align:left;width:max-content;max-width:min(260px,78vw);z-index:30;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+.info-tip:hover .tip,.info-tip.tap .tip{display:block}
+@media(max-width:600px){.info-tip .tip{position:fixed;left:50%;transform:translateX(-50%);bottom:auto;top:14vh;max-width:86vw}}
 .boot-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .boot-row select{flex:1;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff}
 .boot-row button{padding:8px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font-size:13px;cursor:pointer;white-space:nowrap;color:#475569}
@@ -628,10 +706,21 @@ body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-ser
 .chart-hdr h6{margin:0}
 .chart-hdr button{padding:4px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:11px;cursor:pointer;color:#475569}
 .chart-label{font-size:10px;color:#64748b;text-align:center;margin-top:4px}
+.no-net{display:none;max-width:560px;margin:48px auto;padding:28px 22px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.no-net-icon{font-size:42px;line-height:1;margin-bottom:12px}
+.no-net h2{font-size:20px;font-weight:800;color:#0f172a;margin-bottom:8px}
+.no-net p{font-size:14px;color:#475569;line-height:1.55;margin:0 0 8px}
+.no-net .sub{font-size:12px;color:#64748b;margin:0}
 </style>
 </head>
 <body>
-<div class="container">
+<div class="no-net" id="noNet">
+  <div class="no-net-icon">📡</div>
+  <h2>Dashboard needs internet</h2>
+  <p>No internet connection is available, so charts can’t be loaded.</p>
+  <p class="sub">Connect this device to WiFi with internet access, then reload. Control, Settings, and Data still work without internet.</p>
+</div>
+<div class="container" id="dashWrap">
   <div class="hdr">
     <div class="hdr-left">
       <div class="hdr-logo">💧</div>
@@ -670,7 +759,7 @@ body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-ser
       <select id="bootSel"><option value="0">This session</option></select>
       <button onclick="loadBootData()">Load</button>
     </div>
-    <div class="chart-hdr"><h6>Power &amp; Current</h6><button onclick="chartMain&&chartMain.resetZoom()">Reset zoom</button></div>
+    <div class="chart-hdr"><h6>Voltage, Power &amp; Current</h6><button onclick="chartMain&&chartMain.resetZoom()">Reset zoom</button></div>
     <div class="chart-box"><canvas id="chartMain"></canvas></div>
     <div class="chart-label" id="chartLabel">Loading…</div>
   </div>
@@ -687,6 +776,11 @@ body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-ser
 
 <script>
 const $=id=>document.getElementById(id);
+if(window.__dashNoNet||typeof Chart==='undefined'){
+  document.getElementById('noNet').style.display='block';
+  document.getElementById('dashWrap').style.display='none';
+  window.__dashBlocked=1;
+}
 let _offlineEl=null,_offlineT=null;
 (function(){_offlineEl=$('offlineToast');const of=window.fetch;window.fetch=function(){const p=of.apply(this,arguments);p.then(()=>{if(_offlineEl)_offlineEl.style.display='none';if(_offlineT){clearTimeout(_offlineT);_offlineT=null}}).catch(()=>{if(_offlineEl){_offlineEl.style.display='block';if(_offlineT)clearTimeout(_offlineT);_offlineT=setTimeout(()=>{if(_offlineEl)_offlineEl.style.display='none'},8000)}});return p}})();
 
@@ -694,6 +788,7 @@ function hexToBytes(h){const b=[];for(let i=0;i<h.length;i+=2)b.push(parseInt(h.
 
 const pollSel=$('pollSel');
 let chartMain,selectedBoot=0,livePower=[],liveCurrent=[],liveVoltage=[],liveTimestamps=[];
+let bootsCache=[],lastGoodTs=null;
 
 function createChart(){
   if(typeof Chart==='undefined')return null;
@@ -706,7 +801,7 @@ function createChart(){
     plugins:{legend:{position:'top',labels:{boxWidth:12,padding:8,font:{size:10,weight:'600'}}},
       tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y.toFixed(c.datasetIndex===0?0:c.datasetIndex===1?0:2)}}},
       zoom:{pan:{enabled:true,mode:'x'},zoom:{wheel:{enabled:true},pinch:{enabled:true},drag:{enabled:false},mode:'x'}}},
-    scales:{x:{display:true, ticks:{maxRotation:45,font:{size:9},maxTicksLimit:10,autoSkip:true}},
+    scales:{x:{display:true,ticks:{maxRotation:45,font:{size:9},maxTicksLimit:10,autoSkip:true}},
       yVolt:{type:'linear',position:'left',beginAtZero:false,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10},callback:function(v){return v.toFixed(0)+'V'}}},
       yPower:{type:'linear',position:'right',beginAtZero:true,grid:{drawOnChartArea:false},ticks:{font:{size:10}}},
       yCurrent:{type:'linear',position:'right',offset:true,beginAtZero:true,grid:{drawOnChartArea:false},ticks:{font:{size:10}}}}}});
@@ -715,56 +810,39 @@ chartMain=createChart();
 
 function updateChart(powers,currents,label,timestamps,voltages){
   if(!chartMain)return;
-  const n=Math.max(powers.length,currents.length,voltages?voltages.length:0);
-  const labels=timestamps?timestamps.map(t=>{const d=new Date(t);return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}):Array.from({length:n},(_,i)=>i);
+  const n=Math.max(powers.length,currents.length,(voltages&&voltages.length)||0);
+  const hasTs=Array.isArray(timestamps)&&timestamps.length>=n&&n>0;
+  const labels=hasTs?timestamps.slice(0,n).map(t=>{const d=new Date(t);return isNaN(d)?'':d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}):Array.from({length:n},(_,i)=>String(i+1));
   if(voltages&&voltages.length){
-    const mn=Math.min(...voltages),mx=Math.max(...voltages);
-    const pad=Math.max(5,Math.ceil((mx-mn)/2));
-    chartMain.options.scales.yVolt.suggestedMin=mn-pad;
-    chartMain.options.scales.yVolt.suggestedMax=mx+pad;
+    const validV=voltages.filter(v=>Number.isFinite(v)&&v>0);
+    if(validV.length){const mn=Math.min(...validV),mx=Math.max(...validV);const pad=Math.max(5,Math.ceil((mx-mn)/2));chartMain.options.scales.yVolt.suggestedMin=mn-pad;chartMain.options.scales.yVolt.suggestedMax=mx+pad;}
   }
   chartMain.data.labels=labels;
   chartMain.data.datasets[0].data=voltages||[];
   chartMain.data.datasets[1].data=powers;
   chartMain.data.datasets[2].data=currents;
   chartMain.update('none');
-  if($('chartLabel'))$('chartLabel').textContent=label||'';
+  if($('chartLabel'))$('chartLabel').textContent=label||(n?'':'No readings yet');
 }
 
-function decodeLogs(hex,bootFilter){
-  const raw=hexToBytes(hex),powers=[],currents=[];
-  for(let i=0;i+11<=raw.length;i+=11){
-    const b=raw.slice(i,i+11);
-    const boot=b[10];
-    if(bootFilter!==undefined&&boot!==bootFilter)continue;
-    const t=b[0]|(b[1]<<8)|(b[2]<<16)|(b[3]<<24);
-    const v=200+b[4];
-    const a=(b[5]|(b[6]<<8))/10;
-    const pf=b[8];
-    if(pf>=254)continue;
-    powers.push(Math.round(v*a));
-    currents.push(parseFloat(a.toFixed(1)));
-  }
-  return{powers,currents};
-}
-
-const MAX_BOOT_ENTRIES = 2000;  // cap total entries fetched per boot — keeps page size at 200, prevents runaway
+const MAX_BOOT_ENTRIES=2000;
+function isValidReading(b){const v=200+b[4],a=(b[5]|(b[6]<<8))/10;return b[8]<254&&v>=150&&v<=300&&a>=0&&a<=120}
 
 async function fetchBootLogs(bootId,count,bootStartMs){
   let all=[],cursorT=0;
   const maxPages=Math.ceil(MAX_BOOT_ENTRIES/count);
-  for(let page=0;page<maxPages && all.length<MAX_BOOT_ENTRIES;page++){
+  for(let page=0;page<maxPages&&all.length<MAX_BOOT_ENTRIES;page++){
     let url='/data/api?count='+count+'&dir=fromboot&boot='+bootId;
     if(cursorT>0)url+='&time='+cursorT;
     const d=await(await fetch(url)).json();
     if(!d.logs||!d.sentCount)break;
     const raw=hexToBytes(d.logs);
     let lastT=0,matched=0;
-    for(let i=0;i+11<=raw.length && all.length<MAX_BOOT_ENTRIES;i+=11){
+    for(let i=0;i+11<=raw.length&&all.length<MAX_BOOT_ENTRIES;i+=11){
       const b=raw.slice(i,i+11);
       const t=b[0]|(b[1]<<8)|(b[2]<<16)|(b[3]<<24);
       const boot=b[10];
-      if(boot===bootId&&b[8]<254){all.push({t,b});matched++}
+      if(boot===bootId&&isValidReading(b)){all.push({t,b});matched++}
       lastT=t;
     }
     cursorT=lastT;
@@ -773,24 +851,26 @@ async function fetchBootLogs(bootId,count,bootStartMs){
   all.sort((a,b)=>a.t-b.t);
   const powers=[],currents=[],voltages=[],timestamps=[];
   for(const e of all){
-    const v=200+e.b[4];
-    const a=(e.b[5]|(e.b[6]<<8))/10;
-    powers.push(Math.round(v*a));
+    const v=200+e.b[4],a=(e.b[5]|(e.b[6]<<8))/10,pf=e.b[8]/100;
+    const watts=(pf>0&&pf<=1)?Math.round(v*a*pf):Math.round(v*a);
+    powers.push(watts);
     currents.push(parseFloat(a.toFixed(1)));
     voltages.push(v);
-    if(bootStartMs)timestamps.push(bootStartMs+e.t*1000);
+    if(bootStartMs&&Number.isFinite(bootStartMs))timestamps.push(bootStartMs+e.t*1000);
   }
   return{powers,currents,voltages,timestamps,total:all.length};
 }
 
-function fmtDur(s){if(!s)return'';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return(h?h+'h ':'')+m+'m'}
+function fmtDur(s){if(!s||s<0)return'';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return(h?h+'h ':'')+m+'m'}
 function fmtWh(w){return (w/1000).toFixed(2)+' units'}
+
 async function discoverBoots(){
   try{
     const d=await(await fetch('/data/boots')).json();
+    bootsCache=(d.boots||[]).slice();
     const sel=$('bootSel');
     while(sel.options.length>1)sel.remove(1);
-    (d.boots||[]).slice().reverse().forEach(b=>{
+    bootsCache.slice().reverse().forEach(b=>{
       const o=document.createElement('option');o.value=b.id;
       o.textContent='Session '+b.id+' — ran '+fmtDur(b.duration)+' · '+fmtWh(b.totalWh);
       sel.appendChild(o);
@@ -798,33 +878,40 @@ async function discoverBoots(){
   }catch(e){}
 }
 
+function bootStartMsFor(boot,status){
+  if(status&&status.timeValid&&Number.isFinite(status.timeUnix))return (status.timeUnix-status.uptimeSec)*1000;
+  if(boot&&boot.startUnix>1000000000)return boot.startUnix*1000;
+  if(status&&Number.isFinite(status.uptimeSec))return Date.now()-status.uptimeSec*1000;
+  return null;
+}
+
 async function loadBootData(){
   const sel=$('bootSel'),bootId=parseInt(sel.value);
   if(!bootId){
     selectedBoot=0;
-    let cur=0;
-    try{const d=await(await fetch('/data/boots')).json();cur=d.currentBoot||0}catch(e){}
     try{
-      const opt=[...sel.options].find(o=>+o.value===cur);
-      let bootStartMs=Date.now();
-      if(opt){const m=opt.textContent.match(/(\d+)h\s*(\d+)m/);if(m){const h=+m[1]||0,n=+m[2]||0;bootStartMs=Date.now()-((h*3600+n*60)*1000)}}
-      const r=await fetchBootLogs(cur,200,bootStartMs);
+      const st=await(await fetch('/status')).json();
+      const cur=st.bootId||0;
+      if(!bootsCache.length)await discoverBoots();
+      const boot=bootsCache.find(b=>b.id===cur);
+      const bStart=bootStartMsFor(boot,st);
+      const r=await fetchBootLogs(cur,200,bStart);
       livePower=r.powers.slice();liveCurrent=r.currents.slice();liveVoltage=r.voltages.slice();liveTimestamps=r.timestamps.slice();
-      updateChart(livePower,liveCurrent,'This session (live) — '+livePower.length+' readings',liveTimestamps,liveVoltage);
-    }catch(e){livePower=[];liveCurrent=[];liveVoltage=[];liveTimestamps=[];updateChart([],[],'Live — waiting for data…')}
+      updateChart(livePower,liveCurrent,'This session — '+r.total+' readings',liveTimestamps,liveVoltage);
+    }catch(e){livePower=[];liveCurrent=[];liveVoltage=[];liveTimestamps=[];updateChart([],[],'No readings yet — waiting for data…')}
     return;
   }
   selectedBoot=bootId;
   if($('chartLabel'))$('chartLabel').textContent='Loading session '+bootId+'…';
   try{
-    const opt=[...sel.options].find(o=>o.value==bootId);
-    const durMs=(opt?opt.textContent.match(/(\d+)h\s*(\d+)m/):null)||[];
-    const h=parseInt(durMs[1])||0,m=parseInt(durMs[2])||0;
-    const bootDurMs=(h*3600+m*60)*1000;
-    const st=await(await fetch('/status')).json();
-    const serverNowMs=st.timeValid?st.timeUnix*1000:Date.now();
-    const bootStartMs=serverNowMs-bootDurMs;
-    const r=await fetchBootLogs(bootId,200,bootStartMs);
+    if(!bootsCache.length)await discoverBoots();
+    const boot=bootsCache.find(b=>b.id===bootId);
+    let bStart=(boot&&boot.startUnix>1000000000)?boot.startUnix*1000:null;
+    if(!bStart){
+      const st=await(await fetch('/status')).json();
+      if(st.timeValid&&boot&&boot.duration){bStart=(st.timeUnix-boot.duration)*1000}
+    }
+    const r=await fetchBootLogs(bootId,200,bStart);
     updateChart(r.powers,r.currents,'Session '+bootId+' — '+r.total+' readings',r.timestamps,r.voltages);
   }catch(e){if($('chartLabel'))$('chartLabel').textContent='Could not load session '+bootId}
 }
@@ -834,20 +921,24 @@ async function refresh(){
   try{
     const s=await(await fetch('/status')).json();
     $('testBanner').style.display=s.mock?'block':'none';
-    if(s.pzemValid||s.mock){$('nVolt').textContent=s.voltage.toFixed(0);$('nCur').textContent=s.current.toFixed(1);$('nPow').textContent=s.power.toFixed(0)+' W';$('nHz').textContent=s.frequency.toFixed(1);$('nPF').textContent=s.current>.5?s.pf.toFixed(2):'--';$('pfHint').style.display=s.current>.5?'none':'block';$('nEn').textContent=s.energyKwh.toFixed(2)+' units'}
+    const ok=s.pzemValid||s.mock;
+    if(ok){$('nVolt').textContent=Number(s.voltage).toFixed(0);$('nCur').textContent=Number(s.current).toFixed(1);$('nPow').textContent=Number(s.power).toFixed(0)+' W';$('nHz').textContent=Number(s.frequency).toFixed(1);$('nPF').textContent=s.current>.5?Number(s.pf).toFixed(2):'--';$('pfHint').style.display=s.current>.5?'none':'block';$('nEn').textContent=Number(s.energyKwh).toFixed(2)+' units'}
     else{$('nVolt').textContent='--';$('nCur').textContent='--';$('nPow').textContent='--';$('nHz').textContent='--';$('nPF').textContent='--';$('nEn').textContent='--';$('pfHint').style.display='none'}
     $('uptime').textContent=fmtDur(s.uptimeSec)||'just started';const b=$('stateBadge');b.className='badge '+(s.pumpState==='RUNNING'?'badge-running':(s.pumpState==='TRIPPED'?'badge-tripped':'badge-stopped'));b.textContent={RUNNING:'Running',STARTING:'Starting',STOPPING:'Stopping',TRIPPED:'Safety stop',OFF:'Off'}[s.pumpState]||s.pumpState;$('tripBadge').style.display=s.trips?'inline-block':'none';
-    const vs=$('voltageStatus');if(!s.pzemValid&&!s.mock){vs.className='voltage-status vs-none';vs.textContent='Meter offline'}else{vs.className='voltage-status '+({NORMAL:'vs-normal',WARNING:'vs-warning',CRITICAL:'vs-critical'}[s.voltageStatus]||'vs-normal');vs.textContent={NORMAL:'Voltage OK',WARNING:'Voltage high',CRITICAL:'Voltage unsafe'}[s.voltageStatus]||s.voltageStatus}
-    $('dashMeterHint').style.display=(!s.pzemValid&&!s.mock)?'block':'none';
-    if(!selectedBoot&&(s.pumpState==='RUNNING'||s.pumpState==='STARTING')){
-      livePower.push(Math.round(s.power));liveCurrent.push(s.current);liveVoltage.push(s.voltage);liveTimestamps.push(Date.now());
+    const vs=$('voltageStatus');if(!ok){vs.className='voltage-status vs-none';vs.textContent='Meter offline'}else{vs.className='voltage-status '+({NORMAL:'vs-normal',WARNING:'vs-warning',CRITICAL:'vs-critical'}[s.voltageStatus]||'vs-normal');vs.textContent={NORMAL:'Voltage OK',WARNING:'Voltage high',CRITICAL:'Voltage unsafe'}[s.voltageStatus]||s.voltageStatus}
+    $('dashMeterHint').style.display=ok?'none':'block';
+    if(!selectedBoot&&ok&&(s.pumpState==='RUNNING'||s.pumpState==='STARTING')){
+      livePower.push(Math.round(Number(s.power)));liveCurrent.push(Number(s.current));liveVoltage.push(Math.round(Number(s.voltage)));liveTimestamps.push(Date.now());
       if(livePower.length>200){livePower.shift();liveCurrent.shift();liveVoltage.shift();liveTimestamps.shift()}
       updateChart(livePower,liveCurrent,'Live — '+livePower.length+' readings',liveTimestamps,liveVoltage);
     }
-    lastGoodTs=new Date();document.querySelector('.numerics').classList.remove('stale');$('lastUpd').textContent='updated '+lastGoodTs.toLocaleTimeString()
-  }catch(e){$('lastUpd').textContent=lastGoodTs?'⚠ Not updating — last good reading '+lastGoodTs.toLocaleTimeString()+' · cannot reach the controller':'Cannot reach the controller — trying again…';const n=document.querySelector('.numerics');if(n)n.classList.add('stale')}}
-pollSel.addEventListener('change',()=>{clearInterval(window._ti);window._ti=setInterval(refresh,parseInt(pollSel.value))});
-window._ti=setInterval(refresh,parseInt(pollSel.value));refresh();discoverBoots();loadBootData();
+    lastGoodTs=new Date();document.querySelector('.numerics').classList.remove('stale');$('lastUpd').textContent='updated '+lastGoodTs.toLocaleTimeString();
+  }catch(e){$('lastUpd').textContent=lastGoodTs?'⚠ Not updating — last good reading '+lastGoodTs.toLocaleTimeString()+' · cannot reach the controller':'Cannot reach the controller — trying again…';const n=document.querySelector('.numerics');if(n)n.classList.add('stale')}
+}
+if(!window.__dashBlocked){
+  pollSel.addEventListener('change',()=>{clearInterval(window._ti);window._ti=setInterval(refresh,parseInt(pollSel.value))});
+  window._ti=setInterval(refresh,parseInt(pollSel.value));refresh();discoverBoots().then(()=>loadBootData());
+}
 </script>
 </body>
 </html>
@@ -876,11 +967,16 @@ body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-ser
 .sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;cursor:pointer;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.04);user-select:none;-webkit-user-select:none}
 .sec-hdr:active{transform:scale(.98)}
 .sec-hdr .sec-left{display:flex;align-items:center;gap:10px}
-.sec-hdr .sec-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sec-hdr .sec-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-hdr .sec-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sec-hdr .sec-title{font-size:15px;font-weight:700;color:#0f172a}
 .sec-hdr .sec-sub{font-size:11px;color:#64748b;margin-top:1px}
+.sec-meta{display:flex;align-items:center;gap:8px}
+.sec-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#475569;white-space:nowrap}
+.sec-badge.warn{background:#fef3c7;color:#92400e}.sec-badge.good{background:#dcfce7;color:#166534}.sec-badge.bad{background:#fee2e2;color:#991b1b}
 .sec-hdr .chevron{width:20px;height:20px;color:#94a3b8;transition:transform .2s;flex-shrink:0}
-.sec.open .sec-hdr .chevron{transform:rotate(180deg)}
+.sec.open .sec-hdr{border-color:#99f6e4;background:#f0fdfa;box-shadow:0 1px 0 rgba(15,118,110,.06)}
+.sec.open .sec-hdr .chevron{transform:rotate(180deg);color:#0f766e}
 .sec-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
 .sec.open .sec-body{max-height:2000px}
 .sec-inner{padding:4px 0 0}
@@ -894,7 +990,14 @@ body{font-family:ui-sans-serif,system-ui,'Segoe UI Variable','Segoe UI',sans-ser
 .field .help{font-size:12px;color:#64748b;line-height:1.45;margin:0 0 6px}
 .field input,.field select{width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:10px;font-size:15px;background:#fff;transition:border-color .15s}
 .field input:focus,.field select:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.field input.invalid{border-color:#ef4444;background:#fff7f7}
+.field input.invalid:focus{box-shadow:0 0 0 3px rgba(239,68,68,.12)}
+.field .field-err{display:none;font-size:11px;color:#dc2626;font-weight:600;margin-top:4px;line-height:1.35}
+.field .field-err.on{display:block}
 .field .unit-hint{font-size:11px;color:#94a3b8;margin-top:2px}
+.pw-wrap{position:relative}.pw-wrap input{padding-right:44px}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;padding:5px 8px;border-radius:7px;cursor:pointer}
+.pw-toggle:active{transform:translateY(-50%) scale(.96)}
 .check-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .check-row input{width:20px;height:20px;margin-top:1px;flex-shrink:0;accent-color:#3b82f6}
 .check-row .ch-label{font-size:14px;font-weight:700;color:#1e293b}
@@ -916,6 +1019,19 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
 .sch-hint.warn{color:#92400e;background:#fef3c7;border:1px solid #fde68a}
 .sch-overlap{font-size:11px;color:#92400e;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;margin-top:8px;text-align:center}
 .banner-test{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:9px 12px;font-weight:700;font-size:12px;margin-bottom:12px;text-align:center}
+.wifi-restart{display:none;margin-top:10px;background:#ecfeff;border:1px solid #a5f3fc;color:#155e75;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.45}
+.wifi-restart.on{display:block}.wifi-restart b{color:#0e7490}
+.wifi-restart .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.wifi-restart .mini{padding:9px 12px;border:none;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff}
+.danger-sec .sec-hdr{border-color:#fecaca;background:#fff7f7}
+.danger-sec .sec-hdr .sec-title{color:#991b1b}
+.danger-sec .sec-hdr .sec-sub{color:#b91c1c}
+.save-bar{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0));z-index:11;padding:8px 12px;background:rgba(238,243,245,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #e2e8f0}
+.save-bar-inner{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.save-state{font-size:11px;font-weight:700;color:#64748b;white-space:nowrap}
+.save-state.dirty{color:#b45309}.save-state.saved{color:#166534}.save-state.bad{color:#dc2626}
+.save-bar button.save{margin:0;padding:12px 16px;font-size:14px;border-radius:10px;flex:1}
+.container{padding-bottom:140px}
 .tab-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0;z-index:10;box-shadow:0 -2px 10px rgba(0,0,0,.04);padding-bottom:env(safe-area-inset-bottom,0)}
 .tab-bar a{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 8px;text-decoration:none;color:#94a3b8;font-size:10px;font-weight:600;gap:3px;position:relative;transition:color .15s}
 .tab-bar a.active{color:#0f766e}
@@ -923,6 +1039,10 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
 .tab-bar a:active{opacity:.7}
 .tab-bar svg{width:20px;height:20px;stroke-width:2;stroke:currentColor;fill:none;flex-shrink:0}
 .offline-toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#9a3412;color:#fff;padding:6px 14px;border-radius:10px;font-size:11px;font-weight:700;z-index:99;display:none;max-width:calc(100vw - 24px);box-shadow:0 8px 20px -8px rgba(154,52,18,.85)}
+.info-tip{position:relative;display:inline-block;margin-left:5px;color:#3b82f6;font-size:13px;font-weight:700;cursor:help;-webkit-user-select:none;user-select:none;vertical-align:middle}
+.info-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;font-size:11px;line-height:1.45;font-weight:400;padding:8px 10px;border-radius:8px;white-space:normal;text-align:left;width:max-content;max-width:min(260px,78vw);z-index:30;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+.info-tip:hover .tip,.info-tip.tap .tip{display:block}
+@media(max-width:600px){.info-tip .tip{position:fixed;left:50%;transform:translateX(-50%);bottom:auto;top:14vh;max-width:86vw}}
 </style>
 </head>
 <body>
@@ -930,13 +1050,52 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
   <div class="hdr"><div class="hdr-logo">⚙️</div><h1>Pump Settings</h1></div>
   <div id="testBanner" class="banner-test" style="display:none">Test readings are ON</div>
 
-  <div class="sec" id="secBasic">
-    <div class="sec-hdr" onclick="toggleSec('secBasic')">
+  <div class="sec open" id="secSafety">
+    <div class="sec-hdr" role="button" aria-expanded="true" onclick="toggleSec('secSafety')">
       <div class="sec-left">
-        <div class="sec-icon" style="background:#dcfce7;color:#166534"></div>
-        <div><div class="sec-title">Main settings</div><div class="sec-sub">Safety stops &amp; test readings</div></div>
+        <div class="sec-icon" style="background:#dcfce7;color:#166534"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <div><div class="sec-title">Safety protections</div><div class="sec-sub">Overload, dry run, voltage, max run</div></div>
       </div>
-      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+      <div class="sec-meta"><span class="sec-badge" id="sumSafety">4 guards</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
+    </div>
+    <div class="sec-body"><div class="sec-inner">
+
+      <div class="card"><h3>Overload Protection</h3><p class="cardhelp">Stops the pump when the motor draws too much current.</p>
+        <div class="field"><label for="ocRunning">Normal current limit (A)</label><p class="help">Pump stops if current exceeds this for the delay period. Range 5–50 A.</p><input type="number" id="ocRunning" step="0.1" min="5" max="50"><div class="field-err" id="err-ocRunning"></div><div class="unit-hint">e.g. 9.6A pump → set 12A</div></div>
+        <div class="field"><label for="ocStartInstant">Start-up current limit (A)</label><p class="help">Instant spike limit during start-up. Range 20–100 A.</p><input type="number" id="ocStartInstant" min="20" max="100"><div class="field-err" id="err-ocStartInstant"></div></div>
+        <div class="field"><label for="ocDelay">Confirm delay (s)</label><p class="help">Overload must last this long before stopping. Range 1–30 s.</p><input type="number" id="ocDelay" min="1" max="30"><div class="field-err" id="err-ocDelay"></div></div>
+      </div>
+
+      <div class="card"><h3>No-Water Protection</h3><p class="cardhelp">Stops the pump when it runs dry.</p>
+        <div class="field"><label for="dryRunCurrent">Dry-run current (A)</label><p class="help">Low-current threshold. Range 1–10 A.</p><input type="number" id="dryRunCurrent" step="0.1" min="1" max="10"><div class="field-err" id="err-dryRunCurrent"></div></div>
+        <div class="field"><label for="dryRunPower">Dry-run power (W)</label><p class="help">Both current AND power must be low. Range 100–2000 W.</p><input type="number" id="dryRunPower" min="100" max="2000"><div class="field-err" id="err-dryRunPower"></div></div>
+        <div class="field"><label for="dryRunDelay">Confirm delay (s)</label><p class="help">Dry condition must last this long before stopping. Range 1–300 s.</p><input type="number" id="dryRunDelay" min="1" max="300"><div class="field-err" id="err-dryRunDelay"></div></div>
+        <div class="field"><label for="dryRunActivation">Wait after start (s)</label><p class="help">Dry-run protection activates after this delay. Range 0–3600 s.</p><input type="number" id="dryRunActivation" min="0" max="3600"><div class="field-err" id="err-dryRunActivation"></div></div>
+      </div>
+
+      <div class="card"><h3>Voltage Protection</h3><p class="cardhelp">Stops the pump on dangerous mains voltage.</p>
+        <div class="field"><label for="voltOver">Over-voltage trip (V)</label><p class="help">Stop above this voltage. Range 200–280 V.</p><input type="number" id="voltOver" min="200" max="280"><div class="field-err" id="err-voltOver"></div></div>
+        <div class="field"><label for="voltUnder">Under-voltage stop (V)</label><p class="help">Stop below this voltage. Range 150–230 V.</p><input type="number" id="voltUnder" min="150" max="230"><div class="field-err" id="err-voltUnder"></div></div>
+        <div class="field"><label for="voltWarn">High voltage warning (V)</label><p class="help">Warning shown above this. Range 240–280 V.</p><input type="number" id="voltWarn" min="240" max="280"><div class="field-err" id="err-voltWarn"></div></div>
+        <div class="field"><label for="voltCritical">Unsafe voltage (V)</label><p class="help">Critical warning threshold. Range 250–300 V.</p><input type="number" id="voltCritical" min="250" max="300"><div class="field-err" id="err-voltCritical"></div></div>
+        <div class="field"><label for="voltageDelay">Confirm delay (s)</label><p class="help">Bad voltage must last this long before stopping. Range 1–60 s.</p><input type="number" id="voltageDelay" min="1" max="60"><div class="field-err" id="err-voltageDelay"></div></div>
+        <div class="field"><label for="voltageLockout">Voltage lockout (s)</label><p class="help">Wait this long after a voltage stop before allowing start. Range 0–3600 s.</p><input type="number" id="voltageLockout" min="0" max="3600"><div class="field-err" id="err-voltageLockout"></div></div>
+      </div>
+
+      <div class="card"><h3>Max Run Time</h3><p class="cardhelp">Stops the pump after a set duration.</p>
+        <div class="field"><label for="maxRunTime">Max run time (s)</label><p class="help">Pump stops automatically after this time. 10800 = 3 hours. 0 = off. Range 0–86400 s.</p><input type="number" id="maxRunTime" min="0" max="86400" step="60"><div class="field-err" id="err-maxRunTime"></div></div>
+      </div>
+
+    </div></div>
+  </div>
+
+  <div class="sec" id="secTestMode">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secTestMode')">
+      <div class="sec-left">
+        <div class="sec-icon" style="background:#e0f2fe;color:#0369a1"><svg viewBox="0 0 24 24"><path d="M9 3h6v5l4 8a2 2 0 01-2 3H7a2 2 0 01-2-3l4-8V3z"/><path d="M9 3h6"/></svg></div>
+        <div><div class="sec-title">Test &amp; meter mode</div><div class="sec-sub">Pretend readings and clamp mode</div></div>
+      </div>
+      <div class="sec-meta"><span class="sec-badge" id="sumTest">Normal</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
     </div>
     <div class="sec-body"><div class="sec-inner">
 
@@ -948,165 +1107,110 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
       </div>
 
       <div class="card"><h3>Button-only mode</h3><p class="cardhelp">Use this when the clamp is missing or faulty.</p>
-        <div class="field"><label><input type="checkbox" id="cCtMissing" style="width:auto;height:auto;transform:scale(1.3);margin-right:8px;vertical-align:middle"> Current clamp not connected</label><p class="help" style="margin-top:6px">The pump then starts and stops only by button. There is no automatic current-based protection.</p></div>
-      </div>
-
-      <div class="card"><h3>Overload Protection</h3><p class="cardhelp">Stops the pump when the motor draws too much current.</p>
-        <div class="field"><label for="ocRunning">Normal current limit (A)</label><p class="help">Pump stops if current exceeds this for the delay period.</p><input type="number" id="ocRunning" step="0.1" min="5" max="50"><div class="unit-hint">e.g. 9.6A pump → set 12A</div></div>
-        <div class="field"><label for="ocStartInstant">Start-up current limit (A)</label><p class="help">Instant spike threshold during start-up.</p><input type="number" id="ocStartInstant" min="20" max="100"></div>
-        <div class="field"><label for="ocDelay">Confirm delay (s)</label><p class="help">Overload must last this long before stopping.</p><input type="number" id="ocDelay" min="1" max="30"></div>
-      </div>
-
-      <div class="card"><h3>No-Water Protection</h3><p class="cardhelp">Stops the pump when it runs dry.</p>
-        <div class="field"><label for="dryRunCurrent">Dry-run current (A)</label><input type="number" id="dryRunCurrent" step="0.1" min="1" max="10"></div>
-        <div class="field"><label for="dryRunPower">Dry-run power (W)</label><p class="help">Both current AND power must be low.</p><input type="number" id="dryRunPower" min="100" max="2000"></div>
-        <div class="field"><label for="dryRunDelay">Confirm delay (s)</label><input type="number" id="dryRunDelay" min="1" max="300"></div>
-        <div class="field"><label for="dryRunActivation">Wait after start (s)</label><p class="help">Protection activates after this delay.</p><input type="number" id="dryRunActivation" min="0" max="3600"></div>
-      </div>
-
-      <div class="card"><h3>Voltage Protection</h3><p class="cardhelp">Stops the pump on dangerous mains voltage.</p>
-        <div class="field"><label for="voltOver">Over-voltage trip (V)</label><input type="number" id="voltOver" min="200" max="280"></div>
-        <div class="field"><label for="voltUnder">Under-voltage stop (V)</label><input type="number" id="voltUnder" min="150" max="230"></div>
-        <div class="field"><label for="voltWarn">High voltage warning (V)</label><input type="number" id="voltWarn" min="240" max="280"></div>
-        <div class="field"><label for="voltCritical">Unsafe voltage (V)</label><input type="number" id="voltCritical" min="250" max="300"></div>
-        <div class="field"><label for="voltageDelay">Confirm delay (s)</label><input type="number" id="voltageDelay" min="1" max="60"></div>
-        <div class="field"><label for="voltageLockout">Voltage lockout (s)</label><input type="number" id="voltageLockout" min="0" max="3600"></div>
-      </div>
-
-      <div class="card"><h3>Max Run Time</h3><p class="cardhelp">Stops the pump after a set duration. 0 = disabled.</p>
-        <div class="field"><label for="maxRunTime">Max run time (s)</label><p class="help">Pump stops automatically after this time. Default 10800s (3h).</p><input type="number" id="maxRunTime" min="0" max="86400" step="60"></div>
+        <div class="field"><label><input type="checkbox" id="cCtMissing" style="width:auto;height:auto;transform:scale(1.3);margin-right:8px;vertical-align:middle"> Current clamp not connected</label><p class="help" style="margin-top:6px">The pump then starts and stops only by button. Dry-run, overload, start-fail and current protections are inactive. Voltage protection still applies when the meter replies.</p></div>
       </div>
 
     </div></div>
   </div>
 
-  <div class="sec" id="secSchedule">
-    <div class="sec-hdr" onclick="toggleSec('secSchedule')">
+  <div class="sec" id="secStartStop">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secStartStop')">
       <div class="sec-left">
-        <div class="sec-icon" style="background:#dbeafe;color:#1e40af"></div>
-        <div><div class="sec-title">Schedule</div><div class="sec-sub">Auto start/stop by time</div></div>
+        <div class="sec-icon" style="background:#ede9fe;color:#5b21b6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div>
+        <div><div class="sec-title">Start &amp; stop</div><div class="sec-sub">Start checks and minimum times</div></div>
       </div>
-      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+      <div class="sec-meta"><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
     </div>
     <div class="sec-body"><div class="sec-inner">
-
-      <div class="sch-hint" id="schTimeHint">⏳ Checking the time…</div>
-
-      <div class="card" id="schCard0"><h3>Schedule 1</h3>
-        <div class="field"><label><input type="checkbox" id="sch0Enabled" class="sch-cb" data-i="0" style="width:auto;height:auto;transform:scale(1.3);margin-right:8px;vertical-align:middle"> Enable</label></div>
-        <div class="field"><label>Start time</label><div class="time-row"><input type="time" id="sch0Start" value="06:00"></div></div>
-        <div class="field"><label>Stop time</label><div class="time-row"><input type="time" id="sch0Stop" value="18:00"></div></div>
-        <div class="field"><label>Active days</label><div class="days-row" data-sch="0">
-          <div class="day-chip active" data-bit="1">S</div>
-          <div class="day-chip active" data-bit="2">M</div>
-          <div class="day-chip active" data-bit="4">T</div>
-          <div class="day-chip active" data-bit="8">W</div>
-          <div class="day-chip active" data-bit="16">T</div>
-          <div class="day-chip active" data-bit="32">F</div>
-          <div class="day-chip active" data-bit="64">S</div>
-        </div></div>
-        <div class="sch-overlap" id="schOverlap0" style="display:none">⚠ Overlaps with another schedule</div>
+      <div class="card"><h3>Starting &amp; stopping</h3><p class="cardhelp">Confirm a real start and prevent rapid on/off cycling.</p>
+        <div class="check-row"><input type="checkbox" id="autoStartOnBoot"><div><div class="ch-label">Auto-start on power-up</div><div class="ch-help">Wait 5 seconds after boot, then start the pump once. All safety checks still apply. Off by default.</div></div></div>
+        <div class="field"><label for="startSuccessCurrent">Minimum run current (A)</label><p class="help">Current must reach this after start to count as running. Range 0.5–5 A.</p><input type="number" id="startSuccessCurrent" step="0.1" min="0.5" max="5"><div class="field-err" id="err-startSuccessCurrent"></div></div>
+        <div class="field"><label for="startVerifyDelay">Start verify delay (s)</label><p class="help">Wait this long after start pulse before checking current. Range 1–10 s.</p><input type="number" id="startVerifyDelay" min="1" max="10"><div class="field-err" id="err-startVerifyDelay"></div></div>
+        <div class="field"><label for="startFailBlock">Start-fail lockout (s)</label><p class="help">After a failed start, block retries for this long. Range 1–600 s.</p><input type="number" id="startFailBlock" min="1" max="600"><div class="field-err" id="err-startFailBlock"></div></div>
+        <div class="field"><label for="minRun">Minimum run (s)</label><p class="help">Do not allow stop before this time has passed. Range 2–300 s.</p><input type="number" id="minRun" min="2" max="300"><div class="field-err" id="err-minRun"></div></div>
+        <div class="field"><label for="minOff">Minimum off (s)</label><p class="help">Do not allow start again before this time has passed. Range 2–600 s.</p><input type="number" id="minOff" min="2" max="600"><div class="field-err" id="err-minOff"></div></div>
       </div>
-
-      <div class="card" id="schCard1"><h3>Schedule 2</h3>
-        <div class="field"><label><input type="checkbox" id="sch1Enabled" class="sch-cb" data-i="1" style="width:auto;height:auto;transform:scale(1.3);margin-right:8px;vertical-align:middle"> Enable</label></div>
-        <div class="field"><label>Start time</label><div class="time-row"><input type="time" id="sch1Start" value="06:00"></div></div>
-        <div class="field"><label>Stop time</label><div class="time-row"><input type="time" id="sch1Stop" value="18:00"></div></div>
-        <div class="field"><label>Active days</label><div class="days-row" data-sch="1">
-          <div class="day-chip active" data-bit="1">S</div>
-          <div class="day-chip active" data-bit="2">M</div>
-          <div class="day-chip active" data-bit="4">T</div>
-          <div class="day-chip active" data-bit="8">W</div>
-          <div class="day-chip active" data-bit="16">T</div>
-          <div class="day-chip active" data-bit="32">F</div>
-          <div class="day-chip active" data-bit="64">S</div>
-        </div></div>
-        <div class="sch-overlap" id="schOverlap1" style="display:none">⚠ Overlaps with another schedule</div>
-      </div>
-
-      <div class="card" id="schCard2"><h3>Schedule 3</h3>
-        <div class="field"><label><input type="checkbox" id="sch2Enabled" class="sch-cb" data-i="2" style="width:auto;height:auto;transform:scale(1.3);margin-right:8px;vertical-align:middle"> Enable</label></div>
-        <div class="field"><label>Start time</label><div class="time-row"><input type="time" id="sch2Start" value="06:00"></div></div>
-        <div class="field"><label>Stop time</label><div class="time-row"><input type="time" id="sch2Stop" value="18:00"></div></div>
-        <div class="field"><label>Active days</label><div class="days-row" data-sch="2">
-          <div class="day-chip active" data-bit="1">S</div>
-          <div class="day-chip active" data-bit="2">M</div>
-          <div class="day-chip active" data-bit="4">T</div>
-          <div class="day-chip active" data-bit="8">W</div>
-          <div class="day-chip active" data-bit="16">T</div>
-          <div class="day-chip active" data-bit="32">F</div>
-          <div class="day-chip active" data-bit="64">S</div>
-        </div></div>
-        <div class="sch-overlap" id="schOverlap2" style="display:none">⚠ Overlaps with another schedule</div>
-      </div>
-
     </div></div>
   </div>
 
-  <div class="sec" id="secAdvanced">
-    <div class="sec-hdr" onclick="toggleSec('secAdvanced')">
+  <div class="sec" id="secRetry">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secRetry')">
       <div class="sec-left">
-        <div class="sec-icon" style="background:#ede9fe;color:#5b21b6"></div>
-        <div><div class="sec-title">Advanced Settings</div><div class="sec-sub">Start/stop, auto-restart, recording</div></div>
+        <div class="sec-icon" style="background:#fef3c7;color:#92400e"><svg viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/><path d="M6.5 9A7 7 0 0119 12"/><path d="M17.5 15A7 7 0 015 12"/></svg></div>
+        <div><div class="sec-title">Auto-restart after a stop</div><div class="sec-sub">When the pump may try again</div></div>
       </div>
-      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+      <div class="sec-meta"><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
     </div>
     <div class="sec-body"><div class="sec-inner">
-
-      <div class="card"><h3>Starting &amp; Stopping</h3><p class="cardhelp">Start confirmation and min run/off times.</p>
-        <div class="field"><label for="startSuccessCurrent">Min run current (A)</label><input type="number" id="startSuccessCurrent" step="0.1" min="0.5" max="5"></div>
-        <div class="field"><label for="startVerifyDelay">Start verify delay (s)</label><input type="number" id="startVerifyDelay" min="1" max="10"></div>
-        <div class="field"><label for="startFailBlock">Start-fail lockout (s)</label><input type="number" id="startFailBlock" min="1" max="600"></div>
-        <div class="field"><label for="minRun">Minimum run (s)</label><input type="number" id="minRun" min="2" max="300"></div>
-        <div class="field"><label for="minOff">Minimum off (s)</label><input type="number" id="minOff" min="2" max="600"></div>
-      </div>
-
-      <div class="card"><h3>Start again after a stop</h3><p class="cardhelp">If the same stop happens three times quickly, the pump stays off until someone resets it.</p>
-        <div class="field"><label for="autoRetryDelay">Restart delay (s)</label><input type="number" id="autoRetryDelay" min="60" max="3600"></div>
-        <div class="field"><label for="maxRetries">Max retries</label><input type="number" id="maxRetries" min="1" max="10"></div>
+      <div class="card"><h3>Restart rules</h3><p class="cardhelp">If the same stop happens three times quickly, the pump stays off until someone resets it.</p>
+        <div class="field"><label for="autoRetryDelay">Restart delay (s)</label><p class="help">Wait this long before trying again. Range 60–3600 s.</p><input type="number" id="autoRetryDelay" min="60" max="3600"><div class="field-err" id="err-autoRetryDelay"></div></div>
+        <div class="field"><label for="maxRetries">Max retries</label><p class="help">Number of automatic restart tries before giving up. Range 1–10.</p><input type="number" id="maxRetries" min="1" max="10"><div class="field-err" id="err-maxRetries"></div></div>
         <div class="check-row"><input type="checkbox" id="tb0"><div><div class="ch-label">Auto restart after overload</div><div class="ch-help">Recommended for brief blockages.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb1"><div><div class="ch-label">Auto restart after dry run</div><div class="ch-help">Not recommended — keeps running dry.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb1"><div><div class="ch-label">Auto restart after dry run</div><div class="ch-help">Not recommended — may keep running dry.</div></div></div>
         <div class="check-row"><input type="checkbox" id="tb2"><div><div class="ch-label">Auto restart after high voltage</div><div class="ch-help">Usually a mains issue.</div></div></div>
         <div class="check-row"><input type="checkbox" id="tb3"><div><div class="ch-label">Auto restart after low voltage</div><div class="ch-help">Usually a mains issue.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb4"><div><div class="ch-label">Start again after the meter stops responding</div><div class="ch-help">Safety stops cannot work without readings.</div></div></div>
-        <div class="check-row"><input type="checkbox" id="tb5"><div><div class="ch-label">Auto restart after failed start</div><div class="ch-help">Stresses the motor.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb4"><div><div class="ch-label">Auto restart after meter stops responding</div><div class="ch-help">Safety stops cannot work without readings.</div></div></div>
+        <div class="check-row"><input type="checkbox" id="tb5"><div><div class="ch-label">Auto restart after failed start</div><div class="ch-help">Can stress the motor.</div></div></div>
       </div>
+    </div></div>
+  </div>
 
-      <div class="card"><h3>Recording</h3>
-        <div class="field"><label for="logIntervalRunning">Log interval running (s)</label><input type="number" id="logIntervalRunning" min="5" max="60"></div>
-        <div class="field"><label for="logIntervalOff">Log interval off (s)</label><input type="number" id="logIntervalOff" min="30" max="600"></div>
-        <div class="field"><label for="pzemReadRunning">How often to read the meter (seconds)</label><input type="number" id="pzemReadRunning" min="1" max="5"></div>
+  <div class="sec" id="secRecording">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secRecording')">
+      <div class="sec-left">
+        <div class="sec-icon" style="background:#e0e7ff;color:#4338ca"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></div>
+        <div><div class="sec-title">Recording</div><div class="sec-sub">Log and meter read intervals</div></div>
       </div>
+      <div class="sec-meta"><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
+    </div>
+    <div class="sec-body"><div class="sec-inner">
+      <div class="card"><h3>Recording intervals</h3><p class="cardhelp">How often the controller saves readings and reads the meter.</p>
+        <div class="field"><label for="logIntervalRunning">Log interval while running (s)</label><p class="help">Save a reading this often when the pump is running. Range 5–60 s.</p><input type="number" id="logIntervalRunning" min="5" max="60"><div class="field-err" id="err-logIntervalRunning"></div></div>
+        <div class="field"><label for="logIntervalOff">Log interval while off (s)</label><p class="help">Save a reading this often when the pump is off. Range 30–600 s.</p><input type="number" id="logIntervalOff" min="30" max="600"><div class="field-err" id="err-logIntervalOff"></div></div>
+        <div class="field"><label for="pzemReadRunning">Meter read interval (s)</label><p class="help">How often to read the meter. Range 1–5 s.</p><input type="number" id="pzemReadRunning" min="1" max="5"><div class="field-err" id="err-pzemReadRunning"></div></div>
+      </div>
+    </div></div>
+  </div>
 
-      <div class="card" style="border-color:#fecaca"><h3 style="color:#991b1b">⚠ Erase or reset</h3>
+  <div class="sec danger-sec" id="secDanger">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secDanger')">
+      <div class="sec-left">
+        <div class="sec-icon" style="background:#fee2e2;color:#b91c1c"><svg viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 4.5l-7.4 12.8A2 2 0 004.6 20h14.8a2 2 0 001.7-2.7L13.7 4.5a2 2 0 00-3.4 0z"/></svg></div>
+        <div><div class="sec-title">Danger zone</div><div class="sec-sub">Erase history or reset defaults</div></div>
+      </div>
+      <div class="sec-meta"><span class="sec-badge bad">Careful</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
+    </div>
+    <div class="sec-body"><div class="sec-inner">
+      <div class="card" style="border-color:#fecaca"><h3 style="color:#991b1b">Erase or reset</h3><p class="cardhelp">These actions are destructive. Both require a second tap to confirm.</p>
         <button class="save" id="btnClearData" style="background:linear-gradient(135deg,#ef4444,#dc2626);margin-top:8px;font-size:14px;padding:12px;box-shadow:0 4px 14px rgba(239,68,68,.25)">🗑 Clear History (restarts)</button>
-        <button class="save" id="btnDefaults" style="background:linear-gradient(135deg,#6366f1,#4f46e5);margin-top:8px;font-size:14px;padding:12px;box-shadow:0 4px 14px rgba(99,102,241,.25)">Reset to Defaults</button>
+        <button class="save" id="btnDefaults" style="background:linear-gradient(135deg,#6366f1,#4f46e5);margin-top:8px;font-size:14px;padding:12px;box-shadow:0 4px 14px rgba(99,102,241,.25)">↺ Reset to Defaults</button>
+        <button class="save" id="btnRestart" style="background:linear-gradient(135deg,#f59e0b,#d97706);margin-top:8px;font-size:14px;padding:12px;box-shadow:0 4px 14px rgba(245,158,11,.25)">↻ Restart Controller</button>
       </div>
-
     </div></div>
   </div>
 
   <div class="sec" id="secWifi">
-    <div class="sec-hdr" onclick="toggleSec('secWifi')">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secWifi')">
       <div class="sec-left">
-        <div class="sec-icon" style="background:#e0f2fe;color:#075985"></div>
+        <div class="sec-icon" style="background:#e0f2fe;color:#075985"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0114 0"/><path d="M8.5 16a6 6 0 017 0"/><path d="M2 8.82a15 15 0 0120 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></div>
         <div><div class="sec-title">WiFi Network</div><div class="sec-sub">Saved credentials, applied on restart</div></div>
       </div>
-      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+      <div class="sec-meta"><span class="sec-badge" id="sumWifi">Saved</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg></div>
     </div>
     <div class="sec-body"><div class="sec-inner">
-
       <div class="card"><h3>Network credentials</h3>
-        <p class="cardhelp">Changes are saved now but only take effect after the device restarts. Tap <b>Restart to apply</b> below — it saves these fields first, then restarts.</p>
+        <p class="cardhelp">Saved when you tap Save. WiFi changes take effect after restart.</p>
         <div class="field"><label for="wifiSsid">Network name</label><p class="help">Your WiFi network name. Leave empty to reset to the built-in default network.</p><input type="text" id="wifiSsid" maxlength="32" autocomplete="off" spellcheck="false" disabled></div>
-        <div class="field"><label for="wifiPassword">Password</label><p class="help">Network password. Saved on the device, not sent anywhere else.</p><input type="password" id="wifiPassword" maxlength="64" autocomplete="new-password" disabled></div>
-        <button class="save" id="btnReboot" disabled style="background:linear-gradient(135deg,#0891b2,#0e7490);margin-top:12px;font-size:14px;padding:12px;box-shadow:0 4px 14px rgba(8,145,178,.25)">↻ Restart to apply</button>
+        <div class="field"><label for="wifiPassword">Password</label><p class="help">Saved on the device, not sent anywhere else.</p><div class="pw-wrap"><input type="password" id="wifiPassword" maxlength="64" autocomplete="new-password" disabled><button type="button" class="pw-toggle" id="pwToggle">Show</button></div></div>
+        <div class="wifi-restart" id="wifiRestartBanner"><b>Restart required.</b> WiFi credentials were saved but the controller is still using the old network.<div class="row"><button type="button" class="mini" id="btnReboot">↻ Restart to apply</button></div></div>
       </div>
-
+      <div class="card" style="margin-top:10px"><h3>Controller</h3>
+        <div class="field" style="margin-bottom:0"><label>Uptime</label><p class="help">How long the controller has been running since the last restart.</p><div id="setUptime" style="font-size:15px;font-weight:800;color:var(--text)">—</div></div>
+      </div>
     </div></div>
   </div>
 
-  <button class="save" id="btnSave" style="margin-top:4px">SAVE ALL SETTINGS</button>
+  <div class="save-bar"><div class="save-bar-inner"><span class="save-state" id="saveState">All saved</span><button class="save" id="btnSave">SAVE ALL SETTINGS</button></div></div>
   <div class="msg" id="msg"></div>
 
   <nav class="tab-bar">
@@ -1123,60 +1227,110 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
 const $=id=>document.getElementById(id);
 let _offlineEl=null,_offlineT=null;
 (function(){_offlineEl=$('offlineToast');const of=window.fetch;window.fetch=function(){const p=of.apply(this,arguments);p.then(()=>{if(_offlineEl)_offlineEl.style.display='none';if(_offlineT){clearTimeout(_offlineT);_offlineT=null}}).catch(()=>{if(_offlineEl){_offlineEl.style.display='block';if(_offlineT)clearTimeout(_offlineT);_offlineT=setTimeout(()=>{if(_offlineEl)_offlineEl.style.display='none'},8000)}});return p}})();
-function toggleSec(id){$(id).classList.toggle('open')}
-let origWifiSsid='',origWifiPassword='';
-async function saveWifi(){const ns=$('wifiSsid').value,np=$('wifiPassword').value;if(ns===origWifiSsid&&np===origWifiPassword)return true;const q=new URLSearchParams();q.append('wifiSsid',ns);q.append('wifiPassword',np);const r=await fetch('/settings/api?'+q.toString(),{method:'POST'});if(r.status!==200)return false;origWifiSsid=ns;origWifiPassword=np;return true}
+function toggleSec(id){const target=$(id);const wasOpen=target.classList.contains('open');document.querySelectorAll('.sec').forEach(s=>{s.classList.remove('open');const h=s.querySelector('.sec-hdr');if(h)h.setAttribute('aria-expanded','false')});if(!wasOpen){target.classList.add('open');const h=target.querySelector('.sec-hdr');if(h)h.setAttribute('aria-expanded','true')}}
+document.querySelectorAll('.sec-hdr').forEach(h=>{h.tabIndex=0;h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}})});
+let origWifiSsid='',origWifiPassword='',origFields={},origTb=0,origMock=false,origAutoStart=false,dirty=false,wifiRestartPending=false;
+async function saveWifi(){const ns=$('wifiSsid').value,np=$('wifiPassword').value;if(ns===origWifiSsid&&np===origWifiPassword)return true;const q=new URLSearchParams();q.append('wifiSsid',ns);q.append('wifiPassword',np);const r=await fetch('/settings/api?'+q.toString(),{method:'POST'});if(r.status!==200)return false;origWifiSsid=ns;origWifiPassword=np;wifiRestartPending=true;return true}
 const fields=['ocRunning','ocStartInstant','ocDelay','dryRunCurrent','dryRunPower','dryRunDelay','dryRunActivation',
   'voltOver','voltUnder','voltWarn','voltCritical','voltageDelay','voltageLockout',
   'startSuccessCurrent','startVerifyDelay','startFailBlock','minRun','minOff','maxRunTime',
   'autoRetryDelay','maxRetries','logIntervalRunning','logIntervalOff','pzemReadRunning'];
+function snapOrig(){origFields={};fields.forEach(f=>{const el=$(f);origFields[f]=el?String(el.value):''});origTb=getTb();origMock=$('cMock').checked;origAutoStart=$('autoStartOnBoot').checked}
+function getTb(){let tb=0;for(let i=0;i<6;i++){if($('tb'+i)&&$('tb'+i).checked)tb|=(1<<i)}return tb}
+function isDirty(){for(const f of fields){const el=$(f);if(el&&String(el.value)!==String(origFields[f]??''))return true}if(getTb()!==origTb)return true;if($('cMock').checked!==origMock)return true;if($('autoStartOnBoot').checked!==origAutoStart)return true;if($('wifiSsid').value!==origWifiSsid||$('wifiPassword').value!==origWifiPassword)return true;return false}
+function setDirtyState(){dirty=isDirty();const st=$('saveState');st.textContent=dirty?'Unsaved changes':(wifiRestartPending?'Saved — restart needed':'All saved');st.className='save-state '+(dirty?'dirty':(wifiRestartPending?'warn':'saved'));updateSummaries()}
+function updateSummaries(){const sm=$('sumTest');if(sm){const m=$('cMock').checked,ct=$('cCtMissing').checked;sm.textContent=m?'Test ON':(ct?'Button-only':'Normal');sm.className='sec-badge '+(m?'warn':(ct?'warn':'good'))}const sw=$('sumWifi');if(sw){const wc=$('wifiSsid').value!==origWifiSsid||$('wifiPassword').value!==origWifiPassword;sw.textContent=wc?'Changed':(wifiRestartPending?'Restart needed':'Saved');sw.className='sec-badge '+(wc?'warn':(wifiRestartPending?'warn':'good'))}const wr=$('wifiRestartBanner');if(wr)wr.classList.toggle('on',wifiRestartPending&&!dirty)}
+function clearFieldErr(el){if(!el)return;el.classList.remove('invalid');const e=$('err-'+el.id);if(e){e.textContent='';e.classList.remove('on')}}
+function showFieldErr(el,msg){if(!el)return;el.classList.add('invalid');const e=$('err-'+el.id);if(e){e.textContent=msg;e.classList.add('on')}}
+function validateField(f){const el=$(f);if(!el)return true;const v=parseFloat(el.value),mn=el.min?parseFloat(el.min):-Infinity,mx=el.max?parseFloat(el.max):Infinity;clearFieldErr(el);if(el.value===''||isNaN(v)||v<mn||v>mx){const lab=el.closest('.field')?.querySelector('label');const name=lab?lab.textContent.trim():f;showFieldErr(el,'Enter '+mn+'–'+mx+'.');return {ok:false,name}}return {ok:true}}
+function validateAll(){let bad=[];fields.forEach(f=>{const r=validateField(f);if(!r.ok)bad.push(r.name)});return bad}
 function syncMockUI(){$('cMockProfile').disabled=!$('cMock').checked;$('cMockProfile').closest('.field').style.opacity=$('cMock').checked?1:.55;$('mockProfileHint').style.display=$('cMock').checked?'none':'block'}
-async function load(){const s=await(await fetch('/settings/api')).json();$('testBanner').style.display=s.mock?'block':'none';$('cMock').checked=s.mock;syncMockUI();fields.forEach(f=>{if($(f))$(f).value=s[f]});origWifiSsid=s.wifiSsid||'';origWifiPassword=s.wifiPassword||'';$('wifiSsid').value=origWifiSsid;$('wifiPassword').value=origWifiPassword;if($('wifiSsid').disabled){$('wifiSsid').disabled=false;$('wifiPassword').disabled=false;$('btnReboot').disabled=false}
-  $('tb0').checked=!!(s.tripBehavior&1);$('tb1').checked=!!(s.tripBehavior&2);$('tb2').checked=!!(s.tripBehavior&4);$('tb3').checked=!!(s.tripBehavior&8);$('tb4').checked=!!(s.tripBehavior&16);$('tb5').checked=!!(s.tripBehavior&32);
-  for(let i=0;i<3;i++){
-    $('sch'+i+'Enabled').checked=!!s['sch'+i+'Enabled'];
-    $('sch'+i+'Start').value=String(s['sch'+i+'StartH']||0).padStart(2,'0')+':'+String(s['sch'+i+'StartM']||0).padStart(2,'0');
-    $('sch'+i+'Stop').value=String(s['sch'+i+'StopH']||0).padStart(2,'0')+':'+String(s['sch'+i+'StopM']||0).padStart(2,'0');
-    const days=s['sch'+i+'Days']||0x7F;
-    document.querySelectorAll('.days-row[data-sch="'+i+'"] .day-chip').forEach(c=>{c.classList.toggle('active',!!(days&parseInt(c.dataset.bit)))});
-    const ov=$('schOverlap'+i);if(ov)ov.style.display=(s.schOverlap&(1<<i))?'block':'none';
-  }
-  const hint=$('schTimeHint');
-  if(s.timeValid){hint.className='sch-hint';hint.textContent='✓ The controller knows the time'}
-  else{hint.className='sch-hint warn';hint.textContent='⏳ The controller does not know the time yet. Times will work once it does.'}
-  loadCtMissing();}
+async function load(){const s=await(await fetch('/settings/api')).json();$('testBanner').style.display=s.mock?'block':'none';$('cMock').checked=s.mock;$('autoStartOnBoot').checked=!!s.autoStartOnBoot;syncMockUI();fields.forEach(f=>{if($(f)){$(f).value=s[f];clearFieldErr($(f))}});origWifiSsid=s.wifiSsid||'';origWifiPassword=s.wifiPassword||'';$('wifiSsid').value=origWifiSsid;$('wifiPassword').value=origWifiPassword;$('wifiSsid').disabled=false;$('wifiPassword').disabled=false;const rb=$('btnReboot');if(rb)rb.disabled=false;
+  for(let i=0;i<6;i++){$('tb'+i).checked=!!(s.tripBehavior&(1<<i))}
+  snapOrig();wifiRestartPending=false;setDirtyState();
+  loadCtMissing();loadUptime();}
 function feed(t,cls){const el=$('msg');el.textContent=t;el.className='msg '+(cls||'');clearTimeout(feed._t);feed._t=setTimeout(()=>{if(el.textContent===t){el.textContent='';el.className='msg'}},4000)}
-$('btnSave').onclick=async()=>{const bad=fields.filter(f=>{const el=$(f);if(!el||!el.value)return false;const v=parseFloat(el.value),mn=el.min?parseFloat(el.min):-Infinity,mx=el.max?parseFloat(el.max):Infinity;return isNaN(v)||v<mn||v>mx});
-  if(bad.length){const names=bad.map(f=>{const lab=$(f)&&$(f).closest('.field')&&$(f).closest('.field').querySelector('label');return lab?lab.textContent.trim():f});feed('Please check: '+names.join(', '),'bad');return}const btn=$('btnSave');btn.disabled=true;btn.textContent='Saving…';const p=new URLSearchParams();
-  fields.forEach(f=>{if($(f))p.append(f,$(f).value)});p.append('mock',$('cMock').checked?'1':'0');let tb=0;
-  if($('tb0').checked)tb|=1;if($('tb1').checked)tb|=2;if($('tb2').checked)tb|=4;if($('tb3').checked)tb|=8;if($('tb4').checked)tb|=16;if($('tb5').checked)tb|=32;p.append('tripBehavior',tb);
-  for(let i=0;i<3;i++){
-    p.append('sch'+i+'Enabled',$('sch'+i+'Enabled').checked?'1':'0');
-    const st=$('sch'+i+'Start').value.split(':');p.append('sch'+i+'StartH',parseInt(st[0]||0));p.append('sch'+i+'StartM',parseInt(st[1]||0));
-    const sp=$('sch'+i+'Stop').value.split(':');p.append('sch'+i+'StopH',parseInt(sp[0]||0));p.append('sch'+i+'StopM',parseInt(sp[1]||0));
-    let days=0;document.querySelectorAll('.days-row[data-sch="'+i+'"] .day-chip.active').forEach(c=>days|=parseInt(c.dataset.bit));p.append('sch'+i+'Days',days||0x7F);
-  }
+$('btnSave').onclick=async()=>{const bad=validateAll();
+  if(bad.length){feed('Please check: '+bad.join(', '),'bad');const first=fields.find(f=>{const e=$('err-'+f);return e&&e.classList.contains('on')});if(first)$(first).scrollIntoView({behavior:'smooth',block:'center'});return}
+  const btn=$('btnSave');btn.disabled=true;btn.textContent='Saving…';const p=new URLSearchParams();
+  fields.forEach(f=>{if($(f))p.append(f,$(f).value)});p.append('mock',$('cMock').checked?'1':'0');p.append('tripBehavior',getTb());p.append('autoStartOnBoot',$('autoStartOnBoot').checked?'1':'0');
   const wc=$('wifiSsid').value!==origWifiSsid||$('wifiPassword').value!==origWifiPassword;
   try{
     const r=await fetch('/settings/api?'+p.toString(),{method:'POST'});if(r.status!==200)throw 1;
     if(!(await saveWifi()))throw 2;
-    if($('wifiSsid').value==='')await load();
-    feed(wc?'✓ Settings & WiFi saved (restart to apply)':'✓ Settings saved','good');$('testBanner').style.display=$('cMock').checked?'block':'none'
+    snapOrig();setDirtyState();
+    feed(wc||wifiRestartPending?'✓ Settings saved — restart to apply WiFi changes':'✓ Settings saved','good');$('testBanner').style.display=$('cMock').checked?'block':'none';
   }
-  catch(e){feed(e===2?'⚠ Settings saved, WiFi save failed — retry':'✗ Save failed — unreachable or invalid','bad')}btn.disabled=false;btn.textContent='SAVE ALL SETTINGS'};
-$('cMock').addEventListener('change',()=>{syncMockUI();feed($('cMock').checked?'Test readings ON on save':'Test readings OFF on save')});
-$('cMockProfile').addEventListener('change',()=>{fetch('/settings/api?mockProfile='+$('cMockProfile').value,{method:'POST'}).then(()=>feed('✓ Profile applied','good'));$('cMock').checked=true;syncMockUI();$('testBanner').style.display='block'});
-function loadCtMissing(){fetch('/status').then(r=>r.json()).then(s=>{$('cCtMissing').checked=s.ctMissing===1}).catch(()=>{})}
+  catch(e){feed(e===2?'⚠ Settings saved, WiFi save failed — retry':'✗ Save failed — unreachable or invalid','bad')}
+  btn.disabled=false;btn.textContent='SAVE ALL SETTINGS';updateSummaries()};
+$('cMock').addEventListener('change',()=>{syncMockUI();setDirtyState();feed($('cMock').checked?'Test readings ON (save to apply)':'Test readings OFF (save to apply)')});
+$('autoStartOnBoot').addEventListener('change',()=>{setDirtyState();feed($('autoStartOnBoot').checked?'Auto-start on power-up ON (save to apply)':'Auto-start on power-up OFF (save to apply)')});
+$('cMockProfile').addEventListener('change',()=>{fetch('/settings/api?mockProfile='+$('cMockProfile').value,{method:'POST'}).then(()=>feed('✓ Profile applied','good'));$('cMock').checked=true;syncMockUI();setDirtyState();$('testBanner').style.display='block'});
+function fmtDur(s){s=Math.floor(Number(s)||0);if(s<0)s=0;const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),sec=s%60;if(d>0)return d+'d '+h+'h '+m+'m';if(h>0)return h+'h '+m+'m';if(m>0)return m+'m '+sec+'s';return sec+'s'}
+async function loadUptime(){try{const s=await(await fetch('/status')).json();const el=$('setUptime');if(el)el.textContent=fmtDur(s.uptimeSec)||'just started'}catch(e){}}
+function loadCtMissing(){fetch('/status').then(r=>r.json()).then(s=>{$('cCtMissing').checked=s.ctMissing===1;updateSummaries()}).catch(()=>{})}
 $('cCtMissing').addEventListener('change',function(){const on=this.checked;
-  fetch('/settings/api?ctMissing='+(on?1:0)).then(r=>{if(!r.ok)throw 0;feed(on?'✓ Button-only mode saved':'✓ Normal checks restored','good');loadCtMissing()})
+  fetch('/settings/api?ctMissing='+(on?1:0)).then(r=>{if(!r.ok)throw 0;feed(on?'✓ Button-only mode saved':'✓ Normal checks restored','good');updateSummaries()})
   .catch(()=>{feed('✗ Could not save — try again','bad');loadCtMissing()})});
-const bcd=$('btnClearData');bcd.onclick=()=>{if(bcd.dataset.armed==='1'){bcd.dataset.armed='0';bcd.textContent='🗑 Clear History (restarts)';fetch('/settings/clear').then(()=>feed('Erasing…'));return}bcd.dataset.armed='1';bcd.textContent='⚠ TAP AGAIN to confirm';bcd.classList.add('danger-arm');clearTimeout(bcd._t);bcd._t=setTimeout(()=>{bcd.dataset.armed='0';bcd.textContent='🗑 Clear History (restarts)';bcd.classList.remove('danger-arm')},5000)};
+const bcd=$('btnClearData');bcd.onclick=()=>{if(bcd.dataset.armed==='1'){bcd.dataset.armed='0';bcd.textContent='🗑 Clear History (restarts)';bcd.classList.remove('danger-arm');fetch('/settings/clear').then(()=>feed('Erasing…'));return}bcd.dataset.armed='1';bcd.textContent='⚠ TAP AGAIN to confirm';bcd.classList.add('danger-arm');clearTimeout(bcd._t);bcd._t=setTimeout(()=>{bcd.dataset.armed='0';bcd.textContent='🗑 Clear History (restarts)';bcd.classList.remove('danger-arm')},5000)};
 const bdf=$('btnDefaults');bdf.onclick=async()=>{if(bdf.dataset.armed!=='1'){bdf.dataset.armed='1';bdf.textContent='⚠ TAP AGAIN to reset';bdf.classList.add('danger-arm');clearTimeout(bdf._t);bdf._t=setTimeout(()=>{bdf.dataset.armed='0';bdf.textContent='↺ Reset to Defaults';bdf.classList.remove('danger-arm')},5000);return}
   bdf.dataset.armed='0';bdf.textContent='↺ Reset to Defaults';bdf.classList.remove('danger-arm');
-  try{const r=await fetch('/settings/api?action=defaults',{method:'POST'});if(!r.ok)throw 0;feed('✓ Reset to defaults','good');load()}catch(e){feed('✗ Failed','bad')}};
-document.querySelectorAll('.days-row').forEach(row=>{row.querySelectorAll('.day-chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('active')))});
-const brb=$('btnReboot');brb.onclick=async()=>{if(brb.dataset.armed!=='1'){brb.dataset.armed='1';brb.textContent='⚠ TAP AGAIN to restart';brb.classList.add('danger-arm');clearTimeout(brb._t);brb._t=setTimeout(()=>{brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm')},5000);return}brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm');try{if(!(await saveWifi())){feed('✗ WiFi save failed — not restarting','bad');return}feed('↻ Saved — restarting…');await fetch('/reboot')}catch(e){feed('✗ Save failed — not restarting','bad')}};
-load();
+  try{const r=await fetch('/settings/api?action=defaults',{method:'POST'});if(!r.ok)throw 0;feed('✓ Reset to defaults','good');await load()}catch(e){feed('✗ Failed','bad')}};
+const brt=$('btnRestart');if(brt)brt.onclick=()=>{if(brt.dataset.armed!=='1'){brt.dataset.armed='1';brt.textContent='⚠ Tap again to restart';brt.classList.add('danger-arm');clearTimeout(brt._t);brt._t=setTimeout(()=>{brt.dataset.armed='0';brt.textContent='↻ Restart Controller';brt.classList.remove('danger-arm')},5000);return}brt.dataset.armed='0';brt.textContent='↻ Restarting…';brt.classList.remove('danger-arm');brt.disabled=true;fetch('/reboot').then(()=>feed('↻ Restarting…','info')).catch(()=>{feed('↻ Restarting…','info')})};
+const brb=$('btnReboot');if(brb)brb.onclick=async()=>{if(brb.dataset.armed!=='1'){brb.dataset.armed='1';brb.textContent='⚠ Tap again to restart';brb.classList.add('danger-arm');clearTimeout(brb._t);brb._t=setTimeout(()=>{brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm')},5000);return}brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm');try{if(!(await saveWifi())){feed('✗ WiFi save failed — not restarting','bad');return}feed('↻ Saved — restarting…');await fetch('/reboot')}catch(e){feed('✗ Save failed — not restarting','bad')}};
+$('pwToggle').onclick=()=>{const p=$('wifiPassword');const show=p.type==='password';p.type=show?'text':'password';$('pwToggle').textContent=show?'Hide':'Show'};
+fields.forEach(f=>{const el=$(f);if(!el)return;el.addEventListener('input',()=>{validateField(f);setDirtyState()});el.addEventListener('change',()=>{validateField(f);setDirtyState()})});
+for(let i=0;i<6;i++){const cb=$('tb'+i);if(cb)cb.addEventListener('change',setDirtyState)}
+$('wifiSsid').addEventListener('input',()=>{setDirtyState();updateSummaries()});$('wifiPassword').addEventListener('input',()=>{setDirtyState();updateSummaries()});
+const TIPS={
+  cMock:'Uses simulated sensor values instead of real meter readings so you can safely test trips.',
+  cMockProfile:'Selects which simulated condition (normal, dry run, overload, or off) to feed the controller.',
+  cCtMissing:'Enable when the current clamp (CT) is not connected. Skips start current check, overload, and dry-run trips.',
+  ocRunning:'Max normal running current. Exceeding this for Confirm delay trips the pump for overload.',
+  ocStartInstant:'Instantaneous current limit during the first 5s of start-up to catch locked-rotor spikes.',
+  ocDelay:'How long current must stay above Normal current limit before tripping.',
+  dryRunCurrent:'Current below this (with low power) indicates the pump may be running dry with no water.',
+  dryRunPower:'Power below this (with low current) confirms a dry-run condition.',
+  dryRunDelay:'How long low current AND low power must persist before tripping for dry run.',
+  dryRunActivation:'Grace period after start before dry-run protection activates, letting water flow stabilize.',
+  voltOver:'Upper mains voltage limit while running. Exceeding this for Confirm delay trips the pump.',
+  voltUnder:'Lower mains voltage limit while running. Dropping below this for Confirm delay trips the pump.',
+  voltWarn:'Voltage level that triggers a high-voltage warning on the Control screen.',
+  voltCritical:'Voltage level above which starting the pump is blocked to protect the motor.',
+  voltageDelay:'How long over- or under-voltage must last before tripping.',
+  voltageLockout:'Cooldown period after a voltage trip before the pump can start again.',
+  maxRunTime:'Maximum continuous run duration before auto-stopping. Set to 0 to disable.',
+  startSuccessCurrent:'Minimum current required after the start pulse to confirm the motor started.',
+  startVerifyDelay:'Wait time after the start pulse before checking motor start current.',
+  startFailBlock:'Cooldown time after a failed start before another start attempt is allowed.',
+  minRun:'Minimum time the pump must run once started before manual Stop is allowed.',
+  minOff:'Minimum rest time after stopping before the pump can start again.',
+  autoRetryDelay:'Wait time before automatically retrying after an eligible safety trip.',
+  maxRetries:'Maximum automatic restart attempts for a single trip sequence.',
+  logIntervalRunning:'How often (in seconds) readings are saved to flash while the pump is running.',
+  logIntervalOff:'How often (in seconds) readings are saved to flash while the pump is off.',
+  pzemReadRunning:'How often (in seconds) the controller polls the PZEM power meter while running.',
+  wifiSsid:'WiFi network name (SSID) the controller connects to. Leave blank to restore built-in default.',
+  wifiPassword:'WiFi password stored locally in EEPROM on the device.',
+  tb0:'Automatically retry after Restart delay when an overload trip occurs.',
+  tb1:'Automatically retry after Restart delay when a dry-run trip occurs.',
+  tb2:'Automatically retry after Restart delay when an over-voltage trip occurs.',
+  tb3:'Automatically retry after Restart delay when an under-voltage trip occurs.',
+  tb4:'Automatically retry after Restart delay when the meter stops responding.',
+  tb5:'Automatically retry after Restart delay when a start attempt fails.'
+};
+Object.keys(TIPS).forEach(id=>{
+  const el=$(id);if(!el)return;
+  const f=el.closest('.field'),cr=el.closest('.check-row');
+  const lab=f?f.querySelector('label'):(cr?cr.querySelector('.ch-label'):null);if(!lab)return;
+  const sp=document.createElement('span');sp.className='info-tip';sp.textContent='ⓘ';
+  const tip=document.createElement('span');tip.className='tip';tip.textContent=TIPS[id];
+  sp.appendChild(tip);
+  sp.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const on=sp.classList.contains('tap');document.querySelectorAll('.info-tip.tap').forEach(x=>x.classList.remove('tap'));if(!on)sp.classList.add('tap')});
+  lab.appendChild(sp);
+});
+document.addEventListener('click',()=>document.querySelectorAll('.info-tip.tap').forEach(x=>x.classList.remove('tap')));
+load();setInterval(loadUptime,10000);
 </script>
 </body>
 </html>
@@ -1234,6 +1388,10 @@ th{background:#f8fafc;color:#64748b;text-transform:uppercase;font-size:10px;font
 .tab-bar svg{width:20px;height:20px;stroke-width:2;stroke:currentColor;fill:none;flex-shrink:0}
 .banner-test{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:9px 12px;font-weight:700;font-size:12px;margin-bottom:12px;text-align:center}
 .offline-toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#9a3412;color:#fff;padding:6px 14px;border-radius:10px;font-size:11px;font-weight:700;z-index:99;display:none;max-width:calc(100vw - 24px);box-shadow:0 8px 20px -8px rgba(154,52,18,.85)}
+.info-tip{position:relative;display:inline-block;margin-left:5px;color:#3b82f6;font-size:13px;font-weight:700;cursor:help;-webkit-user-select:none;user-select:none;vertical-align:middle}
+.info-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;font-size:11px;line-height:1.45;font-weight:400;padding:8px 10px;border-radius:8px;white-space:normal;text-align:left;width:max-content;max-width:min(260px,78vw);z-index:30;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+.info-tip:hover .tip,.info-tip.tap .tip{display:block}
+@media(max-width:600px){.info-tip .tip{position:fixed;left:50%;transform:translateX(-50%);bottom:auto;top:14vh;max-width:86vw}}
 </style>
 </head>
 <body>
@@ -1271,14 +1429,14 @@ let _offlineEl=null,_offlineT=null;
 (function(){_offlineEl=$('offlineToast');const of=window.fetch;window.fetch=function(){const p=of.apply(this,arguments);p.then(()=>{if(_offlineEl)_offlineEl.style.display='none';if(_offlineT){clearTimeout(_offlineT);_offlineT=null}}).catch(()=>{if(_offlineEl){_offlineEl.style.display='block';if(_offlineT)clearTimeout(_offlineT);_offlineT=setTimeout(()=>{if(_offlineEl)_offlineEl.style.display='none'},8000)}});return p}})();
 let sinceBoot=0,sinceTime=0;
 function hexToBytes(h){const a=[];for(let i=0;i<h.length;i+=2)a.push(parseInt(h.substr(i,2),16));return a}
-const CODE_LBL=['Off','Starting from the app','Starting on schedule','Starting from the wall switch','Restarting after a stop (app)','Restarting after a stop (schedule)','Restarting after a stop (wall switch)','Running from the app','Running on schedule','Running from the wall switch','Restarted after a stop (app)','Restarted after a stop (schedule)','Restarted after a stop (wall switch)','Running on app and schedule','Running on wall switch and schedule','Restarted after a stop (app and schedule)','Restarted after a stop (wall switch and schedule)','Stopping from the app','Stopping on schedule','Stopping — run time finished','Stopped — overload','Stopped — no water','Stopped — voltage too high','Stopped — voltage too low','Stopped — meter not responding','Stopped — motor did not start','Control is off'];
-const CODE_CLS=['chip-off','chip-start','chip-start','chip-start','chip-start','chip-start','chip-start','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-stop','chip-stop','chip-stop','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-off'];
+const CODE_LBL=['Off','Starting from the app','Starting on schedule','Starting from the wall switch','Restarting after a stop (app)','Restarting after a stop (schedule)','Restarting after a stop (wall switch)','Running from the app','Running on schedule','Running from the wall switch','Restarted after a stop (app)','Restarted after a stop (schedule)','Restarted after a stop (wall switch)','Running on app and schedule','Running on wall switch and schedule','Restarted after a stop (app and schedule)','Restarted after a stop (wall switch and schedule)','Stopping from the app','Stopping on schedule','Stopping — run time finished','Stopping — external current collapse','Stopped — overload','Stopped — no water','Stopped — voltage too high','Stopped — voltage too low','Stopped — meter not responding','Stopped — motor did not start','Control is off'];
+const CODE_CLS=['chip-off','chip-start','chip-start','chip-start','chip-start','chip-start','chip-start','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-run','chip-stop','chip-stop','chip-stop','chip-stop','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-fault','chip-off'];
 const CAUSES_STARTFAIL='Possible causes: a faulty switch, a blown fuse, a stuck motor, or a broken wire';
-const CODE_TIP=['','Starting — the app asked the pump to start.','Starting — the set start time was reached.','Starting — the wall switch started the pump.','Starting again after a safety stop that came from the app.','Starting again after a safety stop that came from the schedule.','Starting again after a safety stop that came from the wall switch.','Running — started from the app.','Running — the schedule is on.','Running — started by the wall switch.','Running again after a safety stop that came from the app.','Running again after a safety stop that came from the schedule.','Running again after a safety stop that came from the wall switch.','Running because the schedule and the app both asked for it.','Running because the schedule and the wall switch both asked for it.','Running again after a safety stop, from the app and schedule.','Running again after a safety stop, from the wall switch and schedule.','Stopping — the app asked the pump to stop.','Stopping — the set stop time was reached.','Stopping — the pump has run long enough.','Stopped — the pump drew too much power.','Stopped — no water was detected.','Stopped — the voltage was too high.','Stopped — the voltage was too low.','Stopped — the meter stopped responding.',CAUSES_STARTFAIL,'Pump control is off. Readings are still shown.'];
+const CODE_TIP=['','Starting — the app asked the pump to start.','Starting — the set start time was reached.','Starting — the wall switch started the pump.','Starting again after a safety stop that came from the app.','Starting again after a safety stop that came from the schedule.','Starting again after a safety stop that came from the wall switch.','Running — started from the app.','Running — the schedule is on.','Running — started by the wall switch.','Running again after a safety stop that came from the app.','Running again after a safety stop that came from the schedule.','Running again after a safety stop that came from the wall switch.','Running because the schedule and the app both asked for it.','Running because the schedule and the wall switch both asked for it.','Running again after a safety stop, from the app and schedule.','Running again after a safety stop, from the wall switch and schedule.','Stopping — the app asked the pump to stop.','Stopping — the set stop time was reached.','Stopping — the pump has run long enough.','Stopping — the current stopped flowing. Check if water stopped.','Stopped — the pump drew too much power.','Stopped — no water was detected.','Stopped — the voltage was too high.','Stopped — the voltage was too low.','Stopped — the meter stopped responding.',CAUSES_STARTFAIL,'Pump control is off. Readings are still shown.'];
 function chips(st){
   const cls=CODE_CLS[st]||'chip-off',lbl=CODE_LBL[st]||('CODE '+st);
   let tip='';
-  if(st===25)tip='<span class="info-tip">ⓘ<span class="tip">'+CAUSES_STARTFAIL+'</span></span>';
+  if(st===26)tip='<span class="info-tip">ⓘ<span class="tip">'+CAUSES_STARTFAIL+'</span></span>';
   return'<span class="bits"><span class="chip '+cls+'">'+lbl+tip+'</span></span>'
 }
 async function loadMore(){const btn=$('loadMore'),errEl=$('loadErr');btn.disabled=true;btn.textContent='Loading…';if(errEl)errEl.style.display='none';let url='/data/api?count=100&dir=back';if(sinceBoot||sinceTime)url+='&boot='+sinceBoot+'&time='+sinceTime;let d;try{d=await(await fetch(url)).json()}catch(e){btn.disabled=false;btn.textContent='LOAD MORE';if(errEl){errEl.style.display='block';errEl.textContent='Could not load — check connection.'}return}

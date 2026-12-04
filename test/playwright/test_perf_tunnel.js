@@ -5,7 +5,7 @@
  */
 const { chromium } = require('playwright');
 
-const BASE = process.argv[2] || 'http://68.233.98.190:8280';
+const BASE = process.argv[2] || 'http://68.233.98.190:18000';
 const LOADS = parseInt(process.argv[3] || '3', 10);
 
 (async () => {

@@ -64,11 +64,10 @@ Pre-start: voltage ≥ 280V (critical) blocks start; ≥ 250V (warning) shows wa
 
 ### Web Interface
 - **Control** `/` — big ON/OFF buttons, mode selector, trip reset, quick V/A/W stats, power-restored banner
-- **Dashboard** `/dashboard` — large numerics (V/A/W/kWh/Hz/PF), status badge, voltage status (Normal/Warning/Critical), Chart.js line charts (power/voltage/current), poll interval 1–5s
+- **Dashboard** `/dashboard` — large numerics (V/A/W/kWh/Hz/PF), status badge, voltage status (Normal/Warning/Critical), Chart.js line charts (power/voltage/current), poll interval 1–5s. **Needs internet** (chart libs load from pinned CDN); without internet it shows a clear "Dashboard needs internet" message. Control/Settings/Data work without internet.
 - **Settings** `/settings` — all thresholds (OC, dry-run, voltage zones, start logic, auto-retry, logging intervals, PZEM read interval)
 - **Data** `/data` — paginated log table (boot, time, V, I, Wh, PF, state) with LOAD MORE
 - Dexie.js (IndexedDB) client-side history, SAT sync via `/timestamps`
-- 5 embedded gzipped assets (Chart.js, Dexie, Hammer, chartjs-zoom, Bootstrap) — no CDN
 
 ## Network
 
@@ -78,7 +77,9 @@ Pre-start: voltage ≥ 280V (critical) blocks start; ≥ 250V (warning) shows wa
 - **Reverse tunnel** for remote access behind CGNAT: the ESP dials OUT to the
   relay VM (`TUNNEL_HOST`/`TUNNEL_PORT` in `config.h`, empty = disabled) and
   public HTTP is bridged back over that socket. See `relay/README.md` for the
-  VM-side service and `tunnel_client.h` for the ESP-side mechanics.
+  VM-side service, `tunnel_client.h` for the ESP-side mechanics, and
+  `docs/RESERVED_PORTS.md` for the reserved IoT port bands (HTTP 18000–18099,
+  tunnel 19000–19099).
 
 ## EEPROM Layout (512 bytes)
 
@@ -148,7 +149,7 @@ logging.h/.cpp      # Flash circular buffer, 11-byte entries, boot sessions
 sat_manager.h/.cpp  # Boot session tracking, absolute time recovery
 updates.h           # OTA check + download from GitHub releases
 web_ui.h            # All HTML/CSS/JS as PROGMEM strings (4 pages)
-embedded_assets.h   # 5 gzipped JS/CSS libs compiled in (no CDN)
+embedded_assets.h   # empty stub (dashboard libs now load from CDN when internet available)
 sector_viewer.h     # Flash hex editor tool
 ntp_sync.h          # NTP sync (when internet available)
 docs/               # Architecture references (flash saving, logging, SAT)

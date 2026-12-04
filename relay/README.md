@@ -5,7 +5,7 @@ initiates an outbound TCP connection to this VM; browsers hit the VM's public
 HTTP port and the relay pipes the bytes through the ESP's persistent socket.
 
 ```
-Browser ──► :8280 (public HTTP) ──► relay ──► :9000 (ESP tunnel) ◄── ESP dials OUT
+Browser ──► :18000 (public HTTP) ──► relay ──► :19000 (ESP tunnel) ◄── ESP dials OUT
 ```
 
 ## Why a relay at all (not plain socat)
@@ -19,13 +19,18 @@ requests fail fast with 502; new requests 502 until the ESP reconnects.
 ## Quick start (local test)
 
 ```bash
-node relay/tunnel_relay.js                    # tunnel:9000, http:8280
-node relay/test/fake_esp.js                   # pretend-ESP → connects to :9000
-curl -i http://localhost:8280/status          # → 200 from fake ESP
-curl -i http://localhost:8280/                # fake ESP killed → 502
+node relay/tunnel_relay.js                    # tunnel:19000, http:18000
+node relay/test/fake_esp.js                   # pretend-ESP → connects to :19000
+curl -i http://localhost:18000/status          # → 200 from fake ESP
+curl -i http://localhost:18000/                # fake ESP killed → 502
 ```
 
-Env overrides: `TUNNEL_PORT` (9000) · `HTTP_PORT` (8280) · `IDLE_MS` (90000).
+Env overrides: `TUNNEL_PORT` (19000) · `HTTP_PORT` (18000) · `IDLE_MS` (90000).
+
+**Reserved IoT port range (relay VM):** HTTP 18000-18099, ESP tunnels 19000-19099.
+Current: motorESP HTTP=18000, motorESP tunnel=19000. Future IoT devices take the
+next free port in each band. Keep both bands on the same VM so one iptables
+rule set covers all IoT traffic.
 
 ## Deploy on the VM (systemd)
 
@@ -44,16 +49,17 @@ catch-all `REJECT icmp-host-prohibited`, so ACCEPT rules for both relay
 ports are REQUIRED or the ESP's SYN is rejected (`No route to host`):
 
 ```bash
-sudo iptables -I INPUT 1 -p tcp --dport 9000 -j ACCEPT   # ESP dials in — MUST be publicly reachable
-sudo iptables -I INPUT 1 -p tcp --dport 8280 -j ACCEPT   # browsers
+sudo iptables -I INPUT 1 -p tcp --dport 18000:18099 -j ACCEPT   # IoT HTTP relays
+sudo iptables -I INPUT 1 -p tcp --dport 19000:19099 -j ACCEPT   # IoT ESP tunnels
 sudo netfilter-persistent save                           # persist across reboots
 ```
 
 NOTE: cloud security-list ingress rules alone are NOT enough — the edge
-instance/NAT that owns the public IP must also forward TCP 9000/8280 to
-this VM's private IP (10.0.0.63:9000 / 10.0.0.63:8280), and the VM's own
-iptables must ACCEPT them. Verify: `curl http://<PUBLIC_IP>:8280/status`
-should return the ESP's JSON with `"tunnel":"connected"`.
+instance/NAT that owns the public IP must also forward TCP 18000-18099 and
+19000-19099 to this VM's private IP (10.0.0.63:18000-18099 / 10.0.0.63:19000-19099),
+and the VM's own iptables must ACCEPT them. Verify:
+`curl http://<PUBLIC_IP>:18000/status` should return the ESP's JSON with
+`"tunnel":"connected"`.
 
 ## Firmware side
 
@@ -61,7 +67,7 @@ In `config.h` on the ESP set:
 
 ```c
 #define TUNNEL_HOST "68.233.98.190"   // this VM's public IP (numeric only)
-#define TUNNEL_PORT 9000
+#define TUNNEL_PORT 19000             // within reserved 19000–19099 band
 ```
 
 Empty `TUNNEL_HOST` = tunnel disabled (LAN-only). The ESP reconnects with

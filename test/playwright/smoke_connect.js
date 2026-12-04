@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 
 (async () => {
-  const BASE = 'http://localhost:8280';
+  const BASE = 'http://localhost:18000';
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const errors = [];
