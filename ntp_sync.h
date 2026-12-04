@@ -59,6 +59,7 @@ inline void handleNtpSync() {
             stateTime = millis();
           } else {
             state = NTP_FAILED;
+            stateTime = millis();  // cooldown before retry
           }
         }
       } else {
@@ -68,8 +69,15 @@ inline void handleNtpSync() {
       break;
 
     case NTP_DONE:
+      // Already synced — do nothing until reboot
+      break;
+
     case NTP_FAILED:
-      // Terminal states — do nothing
+      // Cooldown then retry — time sync keeps trying whenever possible
+      if (millis() - stateTime > 60000) {
+        state = NTP_IDLE;
+        retries = 0;
+      }
       break;
   }
 }
