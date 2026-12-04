@@ -25,7 +25,8 @@ inline void handleNtpSync() {
   switch (state) {
     case NTP_IDLE:
       if (isWiFiConnected()) {
-        configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+        // IST = UTC+5:30 (19800 seconds). All schedules/timings are IST.
+        configTime(19800, 0, "pool.ntp.org", "time.nist.gov");
         state = NTP_PENDING;
         stateTime = millis();
       }
@@ -55,7 +56,7 @@ inline void handleNtpSync() {
           // 10s timeout — retry
           retries++;
           if (retries < 3) {
-            configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+            configTime(19800, 0, "pool.ntp.org", "time.nist.gov");
             stateTime = millis();
           } else {
             state = NTP_FAILED;

@@ -757,9 +757,10 @@ void runStateMachine() {
 
   switch (pumpState) {
     case ST_OFF: {
-      // Manual (external) start detection: physical GREEN press bypasses ESP relays
-      if (!scheduleForceOff &&
-          !activeTrips && !permanentLockout &&
+      // Manual (external) start detection: physical GREEN press bypasses ESP relays.
+      // scheduleForceOff is NOT checked here: a real physical run must always be detected
+      // (safety/awareness) even if the schedule window just ended.
+      if (!activeTrips && !permanentLockout &&
           pzem.valid && pzemReadAt > lastStopTime &&
           pzem.current >= START_SUCCESS_CURRENT &&
           (now - lastStopTime) > 1500) {
@@ -768,6 +769,7 @@ void runStateMachine() {
         startWasRetry = false;
         runIsMerged = false;
         startedWithoutMeter = false;
+        scheduleForceOff = false;
         pumpState = ST_RUNNING;
         runStartTime = now;
         stateEnterTime = now;
@@ -1606,6 +1608,10 @@ void setup() {
   pinMode(RELAY_START2, OUTPUT);
   pinMode(RELAY_SPARE,  OUTPUT);
   relaysOff();  // Safe boot: CH1 open (start circuit broken), CH3 unused OFF, CH2 NC closed
+
+  // All timings are IST (UTC+5:30). Set TZ before any time use.
+  setenv("TZ", "IST-5:30", 1);
+  tzset();
 
   EEPROM.begin(512);
   loadWifiCredentials();

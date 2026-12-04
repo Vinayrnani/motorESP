@@ -36,6 +36,10 @@ h1,.hero-status{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georg
 .hdr-logo{width:42px;height:42px;flex-shrink:0;background:linear-gradient(135deg,#0f766e,#0e7490);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 8px 18px -8px rgba(15,118,110,.65),inset 0 1px 0 rgba(255,255,255,.35)}
 .hdr h1{font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1}
 .hdr-sub{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.hdr-clock{display:none;text-align:right;font-variant-numeric:tabular-nums}
+.hdr-clock.on{display:block}
+.hdr-clock-time{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1.1}
+.hdr-clock-date{font-size:10px;color:var(--muted);margin-top:2px}
 .hdr-right{display:flex;align-items:center;gap:8px}
 .sch-toggle{position:relative;display:inline-block;width:44px;height:24px;cursor:pointer;flex-shrink:0}
 .sch-toggle input{opacity:0;width:0;height:0;position:absolute}
@@ -239,6 +243,7 @@ body.ct-open{overflow:hidden}
       <div class="hdr-logo">💧</div>
       <div><h1>Pump Control</h1><div class="hdr-sub" id="subLine">connecting…</div></div>
     </div>
+    <div class="hdr-clock" id="hdrClock"><div class="hdr-clock-time" id="clockTime">--:--</div><div class="hdr-clock-date" id="clockDate">IST</div></div>
   </div>
 
   <div class="test-badge" id="testBanner">Test readings are ON</div>
@@ -343,20 +348,28 @@ function setSchUI(on,cnt,tot){
   c.classList.toggle('on',!!on&&(cnt||0)>0);
 }
 const DAYS=['S','M','T','W','T','F','S'];
+let schMaxRunMin=0;
+function minsToHHMM(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function hhmmToMins(v){const p=String(v||'00:00').split(':');return (parseInt(p[0]||0)*60)+parseInt(p[1]||0);}
 function openSchModal(){
   const m=$('schModal');m.classList.add('on');m.setAttribute('aria-hidden','false');
   $('schModalHint').textContent='Loading schedules…';
   fetch('/settings/api').then(r=>r.json()).then(s=>{
-    $('schModalHint').textContent=s.timeValid?'✓ Controller clock is synced':'⏳ Controller clock not synced yet — schedules will run once synced';
+    schMaxRunMin=Math.floor(((s.maxRunTime||0))/60);
+    const maxNote=schMaxRunMin>0?(' · Max run time: '+schMaxRunMin+' min'):'';
+    $('schModalHint').textContent=(s.timeValid?'✓ Controller clock is synced (IST)':'⏳ Controller clock not synced yet — schedules will run once synced')+maxNote;
     let html='';
     for(let i=0;i<3;i++){
       const en=!!s['sch'+i+'Enabled'];
-      const st=String(s['sch'+i+'StartH']||0).padStart(2,'0')+':'+String(s['sch'+i+'StartM']||0).padStart(2,'0');
-      const sp=String(s['sch'+i+'StopH']||0).padStart(2,'0')+':'+String(s['sch'+i+'StopM']||0).padStart(2,'0');
+      const startMins=(parseInt(s['sch'+i+'StartH']||0)*60)+parseInt(s['sch'+i+'StartM']||0);
+      const stopMins=(parseInt(s['sch'+i+'StopH']||0)*60)+parseInt(s['sch'+i+'StopM']||0);
+      let durMins=stopMins-startMins; if(durMins<=0) durMins+=1440;
+      const st=minsToHHMM(startMins);
+      const dur=minsToHHMM(durMins);
       const days=s['sch'+i+'Days']||0x7F;
       html+='<div class="sch-slot"><div class="sch-slot-top"><span>Schedule '+(i+1)+'</span><label><input type="checkbox" id="mSchEn'+i+'"'+(en?' checked':'')+'> Enable</label></div>'
-        +'<div class="sch-times"><div><label>Start</label><input type="time" id="mSchSt'+i+'" value="'+st+'"></div>'
-        +'<div><label>Stop</label><input type="time" id="mSchSp'+i+'" value="'+sp+'"></div></div>'
+        +'<div class="sch-times"><div><label>Start (IST)</label><input type="time" id="mSchSt'+i+'" value="'+st+'"></div>'
+        +'<div><label>Duration (HH:MM)</label><input type="time" id="mSchDur'+i+'" value="'+dur+'"></div></div>'
         +'<div class="sch-days" data-i="'+i+'">'+DAYS.map((d,di)=>'<div class="sch-day'+((days&(1<<di))?' active':'')+'" data-bit="'+(1<<di)+'">'+d+'</div>').join('')+'</div></div>';
     }
     $('schSlots').innerHTML=html;
@@ -384,9 +397,16 @@ $('schSaveBtn').onclick=async()=>{
   const p=new URLSearchParams();
   for(let i=0;i<3;i++){
     const en=$('mSchEn'+i);if(!en)continue;
+    const startMins=hhmmToMins($('mSchSt'+i).value);
+    const durMins=hhmmToMins($('mSchDur'+i).value);
+    if(en.checked){
+      if(durMins<=0){feed('Schedule '+(i+1)+': duration must be more than 0.','bad');return;}
+      if(schMaxRunMin>0&&durMins>schMaxRunMin){feed('Schedule '+(i+1)+': duration ('+durMins+' min) is more than max run time ('+schMaxRunMin+' min).','bad');return;}
+    }
+    const stopMins=(startMins+durMins)%1440;
     p.append('sch'+i+'Enabled',en.checked?'1':'0');
-    const st=$('mSchSt'+i).value.split(':');p.append('sch'+i+'StartH',parseInt(st[0]||0));p.append('sch'+i+'StartM',parseInt(st[1]||0));
-    const sp=$('mSchSp'+i).value.split(':');p.append('sch'+i+'StopH',parseInt(sp[0]||0));p.append('sch'+i+'StopM',parseInt(sp[1]||0));
+    p.append('sch'+i+'StartH',Math.floor(startMins/60));p.append('sch'+i+'StartM',startMins%60);
+    p.append('sch'+i+'StopH',Math.floor(stopMins/60));p.append('sch'+i+'StopM',stopMins%60);
     let days=0;document.querySelectorAll('.sch-days[data-i="'+i+'"] .sch-day.active').forEach(c=>days|=parseInt(c.dataset.bit));
     p.append('sch'+i+'Days',days||0x7F);
   }
@@ -476,11 +496,25 @@ function calcTimers(o){
   o.maxRunTimeLeft=o.maxRunTimeEnd>0?Math.max(0,Math.ceil((o.maxRunTimeEnd-now)/1000)):0;
   return o;
 }
+let clockBaseUnix=0,clockBaseMs=0;
+function renderClock(){
+  if(!clockBaseUnix)return;
+  const d=new Date((clockBaseUnix+Math.floor((Date.now()-clockBaseMs)/1000))*1000);
+  $('clockTime').textContent=d.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+  $('clockDate').textContent=d.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',day:'2-digit',month:'short',year:'numeric',timeZoneName:'short'});
+}
+function syncClock(s){
+  if(s&&s.timeValid&&Number.isFinite(s.timeUnix)&&s.timeUnix>1000000000){
+    clockBaseUnix=s.timeUnix;clockBaseMs=Date.now();
+    $('hdrClock').classList.add('on');renderClock();
+  }
+}
+setInterval(renderClock,1000);
 
 async function refresh(){
   try{
     const s=await(await fetch('/status')).json();
-    S=s;pollTime=Date.now();calcTimers(s);
+    S=s;pollTime=Date.now();calcTimers(s);syncClock(s);
     $('subLine').textContent='Version '+s.version+(s.mock?'':' · '+(s.rssi>-80?'signal good':'signal weak'));
     $('testBanner').classList.toggle('on',s.mock);
     setSchUI(s.scheduleEnabled===1||s.pumpMode===2,s.schEnabledCount||0,s.schTotal||3);
