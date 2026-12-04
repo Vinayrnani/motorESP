@@ -142,14 +142,6 @@ static PZEMData readPZEM() {
   float v, a, w, wh, hz, pf_val;
   for (uint8_t retry = 0; retry < PZEM_MAX_RETRIES; retry++) {
     if (pzemRead(v, a, w, wh, hz, pf_val)) {
-      // Sanity check PZEM values — PZEM 004T 100A CT: current 0-100A, voltage ~100-300V
-      // Values outside sane range indicate communication glitch, not real readings
-      if (a < 0 || a > 150.0f || v < 50.0f || v > 400.0f || w < 0 || w > 50000.0f ||
-          hz < 40.0f || hz > 70.0f || pf_val < 0.0f || pf_val > 1.2f) {
-        delay(50);
-        yield();
-        continue;  // reject garbage reading, retry
-      }
       result.voltage = v;
       result.current = fabs(a);  // abs for CT direction
       result.power = fabs(w);
