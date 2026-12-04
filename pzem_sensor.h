@@ -103,22 +103,29 @@ static uint16_t be16(const uint8_t *d) {
   return ((uint16_t)d[0] << 8) | d[1];
 }
 
+// Low-word-first 32-bit decode for PZEM 004T V4.0 current/power/energy.
+// Matches SensorLogger (tested on same physical PZEM 004T 100A device):
+// low word at d[0..1] (d[0] high byte), high word at d[2..3] (d[2] high byte).
+static uint32_t lw32(const uint8_t *d) {
+  return (((uint32_t)d[2] << 8) | d[3]) << 16 | (((uint32_t)d[0] << 8) | d[1]);
+}
+
 static bool pzemRead(float &voltage, float &current, float &power, float &energy, float &freq, float &pf) {
   uint8_t data[20];
   if (!pzemReadRegisters(data, 20)) return false;
 
-  // PZEM-004T V3/V4 register map (20 data bytes, big-endian):
-  // Reg 0x0000: voltage        (uint16, 0.1V per LSB)        -> data[0..1]
-  // Reg 0x0001-0x0002: current (uint32, 0.001A per LSB)      -> data[2..5]
-  // Reg 0x0003-0x0004: power   (uint32, 0.1W per LSB)        -> data[6..9]
-  // Reg 0x0005-0x0006: energy  (uint32, 1Wh per LSB)         -> data[10..13]
-  // Reg 0x0007: frequency      (uint16, 0.1Hz per LSB)       -> data[14..15]
-  // Reg 0x0008: power factor   (uint16, 0.01 per LSB)        -> data[16..17]
+  // PZEM-004T V3/V4 register map:
+  // Reg 0x0000: voltage        (uint16, 0.1V per LSB)        -> data[0..1]  big-endian
+  // Reg 0x0001-0x0002: current (uint32, 0.001A per LSB)      -> data[2..5]  LOW WORD FIRST
+  // Reg 0x0003-0x0004: power   (uint32, 0.1W per LSB)        -> data[6..9]  LOW WORD FIRST
+  // Reg 0x0005-0x0006: energy  (uint32, 1Wh per LSB)         -> data[10..13] LOW WORD FIRST
+  // Reg 0x0007: frequency      (uint16, 0.1Hz per LSB)       -> data[14..15] big-endian
+  // Reg 0x0008: power factor   (uint16, 0.01 per LSB)        -> data[16..17] big-endian
 
   voltage = be16(&data[0]) * 0.1f;
-  current = be32(&data[2]) * 0.001f;
-  power   = be32(&data[6]) * 0.1f;
-  energy  = be32(&data[10]) * 1.0f;
+  current = lw32(&data[2]) * 0.001f;
+  power   = lw32(&data[6]) * 0.1f;
+  energy  = lw32(&data[10]) * 1.0f;
   freq    = be16(&data[14]) * 0.1f;
   pf      = be16(&data[16]) * 0.01f;
 
