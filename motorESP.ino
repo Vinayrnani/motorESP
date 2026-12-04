@@ -173,6 +173,7 @@ bool powerRestored = true;          // boot always requires manual start
 PZEMData pzem = {0};
 
 unsigned long lastPzemRead = 0;
+unsigned long pzemReadAt = 0;      // millis of last successful pzem update (staleness guard)
 uint32_t totalEnergyWh = 0;       // accumulated energy (Wh), handles PZEM wrap
 float lastPzemEnergyWh = -1.0f;   // last PZEM energy reading for delta calc
 bool energyDirty = false;         // set when totalEnergyWh changes
@@ -759,7 +760,8 @@ void runStateMachine() {
       // Manual (external) start detection: physical GREEN press bypasses ESP relays
       if (!scheduleForceOff &&
           !activeTrips && !permanentLockout &&
-          pzem.valid && pzem.current >= START_SUCCESS_CURRENT &&
+          pzem.valid && pzemReadAt > lastStopTime &&
+          pzem.current >= START_SUCCESS_CURRENT &&
           (now - lastStopTime) > 1500) {
         powerRestored = false;
         lastStartReason = START_REASON_PHYSICAL;
@@ -801,6 +803,7 @@ void runStateMachine() {
       }
       if (!startPulsing && !ctCheckPending && now >= verifyAt) {
         pzem = readPZEM();
+        if (pzem.valid) pzemReadAt = now;
         if (pzem.valid && pzem.current >= START_SUCCESS_CURRENT) {
           pumpState = ST_RUNNING;
           runStartTime = now;
@@ -1718,6 +1721,7 @@ void loop() {
   if (now - lastPzemRead >= readInterval) {
     pzem = readPZEM();
     lastPzemRead = now;
+    if (pzem.valid) pzemReadAt = now;
 
     // Energy accumulation with PZEM wrap handling
     if (pzem.valid && pzem.energy >= 0) {
