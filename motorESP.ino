@@ -96,7 +96,7 @@ unsigned long LOG_INTERVAL_OFF = 120000;
 // EEPROM LAYOUT
 // ============================================
 #define EEPROM_SETTINGS_MAGIC 40
-#define SETTINGS_MAGIC_VAL 0xA2
+#define SETTINGS_MAGIC_VAL 0xA3
 
 #define EEPROM_MAXRUN_ADDR 80
 #define MAXRUN_MAGIC_VAL 0x53
@@ -155,6 +155,8 @@ struct DeviceSettings {
   uint8_t fastFaultCount;
   uint8_t ctMissing;                // 0=normal checks, 1=current clamp not connected -> button-only
   uint8_t autoStartOnBoot;          // 0=off (default), 1=wait 5s after boot then start once
+  uint8_t energyCycleDay;           // day of month to reset energy (1-31, 0=disabled)
+  uint32_t energyLastResetUnix;     // Unix time when energy accumulator was last reset
 };
 
 // ============================================
@@ -174,6 +176,8 @@ unsigned long lastPzemRead = 0;
 uint32_t totalEnergyWh = 0;       // accumulated energy (Wh), handles PZEM wrap
 float lastPzemEnergyWh = -1.0f;   // last PZEM energy reading for delta calc
 bool energyDirty = false;         // set when totalEnergyWh changes
+uint8_t energyCycleDay = 0;       // day of month to reset energy (1-31, 0=disabled)
+uint32_t energyLastResetUnix = 0; // Unix time when energy accumulator was last reset
 unsigned long stateEnterTime = 0;
 unsigned long runStartTime = 0;
 unsigned long lastStopTime = 0;
@@ -434,6 +438,8 @@ void saveSettings() {
   settings.batchStartUnix = batchStartUnix;
   settings.fastFaultCount = fastFaultCount;
   settings.autoStartOnBoot = autoStartOnBoot ? 1 : 0;
+  settings.energyCycleDay = energyCycleDay;
+  settings.energyLastResetUnix = energyLastResetUnix;
   EEPROM.put(EEPROM_SETTINGS_MAGIC, settings);
   if (energyDirty) {
     EEPROM.put(EEPROM_ENERGY_ADDR, totalEnergyWh);
@@ -480,7 +486,8 @@ void loadSettings() {
         && (settings.voltageDelay >= 1 && settings.voltageDelay <= 60)
         && (settings.ocStartInstant >= 10 && settings.ocStartInstant <= 200)
         && (settings.preStartCriticalVoltage > settings.preStartWarnVoltage)
-        && (settings.overVoltageThreshold > settings.underVoltageThreshold);
+        && (settings.overVoltageThreshold > settings.underVoltageThreshold)
+        && (settings.energyCycleDay <= 31);
   }
   if (sane) {
     pumpMode = (settings.pumpMode == PUMP_MODE_SCHEDULE) ? PUMP_MODE_SCHEDULE : PUMP_MODE_MANUAL;
@@ -508,6 +515,8 @@ void loadSettings() {
     batchStartUnix = settings.batchStartUnix;
     fastFaultCount = settings.fastFaultCount;
     autoStartOnBoot = (settings.autoStartOnBoot == 1);
+    energyCycleDay = settings.energyCycleDay;
+    energyLastResetUnix = settings.energyLastResetUnix;
   } else {
     initConfigDefaults();
   }
@@ -543,6 +552,8 @@ void initConfigDefaults() {
   FAST_FAULT_WINDOW = 10000;
   ctMissing = false;
   autoStartOnBoot = false;
+  energyCycleDay = 0;
+  energyLastResetUnix = 0;
   PZEM_READ_INTERVAL_RUNNING = 1000;
   PZEM_READ_INTERVAL_OFF = 5000;
   LOG_INTERVAL_RUNNING = 5000;
@@ -1404,6 +1415,7 @@ String settingsJson() {
                 ",\"autoRetryDelay\":" + String(AUTORETRY_DELAY / 1000) +
                 ",\"maxRetries\":" + String(MAX_RETRIES) +
                 ",\"autoStartOnBoot\":" + String(autoStartOnBoot ? 1 : 0) +
+                ",\"energyCycleDay\":" + String(energyCycleDay) +
                 ",\"maxFastFaults\":" + String(MAX_FAST_FAULTS) +
                 ",\"fastFaultWindow\":" + String(FAST_FAULT_WINDOW / 1000) +
                 ",\"pzemReadRunning\":" + String(PZEM_READ_INTERVAL_RUNNING / 1000) +
@@ -1464,6 +1476,7 @@ void handleSettingsApi() {
     if (server.hasArg("maxRetries")) MAX_RETRIES = constrain(server.arg("maxRetries").toInt(), 1, 10);
     if (server.hasArg("tripBehavior")) tripBehavior = (uint8_t)server.arg("tripBehavior").toInt();
     if (server.hasArg("autoStartOnBoot")) autoStartOnBoot = server.arg("autoStartOnBoot") == "1";
+    if (server.hasArg("energyCycleDay")) energyCycleDay = (uint8_t)constrain(server.arg("energyCycleDay").toInt(), 0, 31);
 
     if (server.hasArg("logIntervalRunning")) LOG_INTERVAL_RUNNING = (unsigned long)constrain(server.arg("logIntervalRunning").toInt(), 5, 60) * 1000;
     if (server.hasArg("logIntervalOff")) LOG_INTERVAL_OFF = (unsigned long)constrain(server.arg("logIntervalOff").toInt(), 30, 600) * 1000;
@@ -1719,6 +1732,37 @@ void loop() {
         energyDirty = true;
       }
       lastPzemEnergyWh = pzem.energy;
+    }
+  }
+
+  // Energy billing cycle reset — check once per minute when time is valid
+  static unsigned long energyCycleCheckTime = 0;
+  if (now - energyCycleCheckTime >= 60000) {
+    energyCycleCheckTime = now;
+    if (energyCycleDay > 0 && hasValidTime()) {
+      time_t tNow = time(nullptr);
+      struct tm* t = localtime(&tNow);
+      int currentDay = t->tm_mday;
+      int currentMonth = t->tm_mon;
+      int currentYear = t->tm_year;
+
+      bool needReset = false;
+      if (energyLastResetUnix == 0) {
+        needReset = true;  // never reset before
+      } else {
+        struct tm* lastReset = localtime((time_t*)&energyLastResetUnix);
+        if (lastReset->tm_mday != currentDay || lastReset->tm_mon != currentMonth || lastReset->tm_year != currentYear) {
+          needReset = true;  // different cycle period
+        }
+      }
+
+      if (needReset && currentDay == energyCycleDay) {
+        totalEnergyWh = 0;
+        energyLastResetUnix = (uint32_t)tNow;
+        energyDirty = true;
+        settingsDirty = true;
+        saveSettings();
+      }
     }
   }
 

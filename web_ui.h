@@ -1124,6 +1124,7 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
     <div class="sec-body"><div class="sec-inner">
       <div class="card"><h3>Starting &amp; stopping</h3><p class="cardhelp">Confirm a real start and prevent rapid on/off cycling.</p>
         <div class="check-row"><input type="checkbox" id="autoStartOnBoot"><div><div class="ch-label">Auto-start on power-up</div><div class="ch-help">Wait 5 seconds after boot, then start the pump once. All safety checks still apply. Off by default.</div></div></div>
+        <div class="field"><label for="energyCycleDay">Energy bill reset day</label><p class="help">Reset the energy accumulator on this day of each month. Range 1–31, 0 = disabled.</p><input type="number" id="energyCycleDay" min="0" max="31"><div class="field-err" id="err-energyCycleDay"></div></div>
         <div class="field"><label for="startSuccessCurrent">Minimum run current (A)</label><p class="help">Current must reach this after start to count as running. Range 0.5–5 A.</p><input type="number" id="startSuccessCurrent" step="0.1" min="0.5" max="5"><div class="field-err" id="err-startSuccessCurrent"></div></div>
         <div class="field"><label for="startVerifyDelay">Start verify delay (s)</label><p class="help">Wait this long after start pulse before checking current. Range 1–10 s.</p><input type="number" id="startVerifyDelay" min="1" max="10"><div class="field-err" id="err-startVerifyDelay"></div></div>
         <div class="field"><label for="startFailBlock">Start-fail lockout (s)</label><p class="help">After a failed start, block retries for this long. Range 1–600 s.</p><input type="number" id="startFailBlock" min="1" max="600"><div class="field-err" id="err-startFailBlock"></div></div>
@@ -1234,7 +1235,7 @@ async function saveWifi(){const ns=$('wifiSsid').value,np=$('wifiPassword').valu
 const fields=['ocRunning','ocStartInstant','ocDelay','dryRunCurrent','dryRunPower','dryRunDelay','dryRunActivation',
   'voltOver','voltUnder','voltWarn','voltCritical','voltageDelay','voltageLockout',
   'startSuccessCurrent','startVerifyDelay','startFailBlock','minRun','minOff','maxRunTime',
-  'autoRetryDelay','maxRetries','logIntervalRunning','logIntervalOff','pzemReadRunning'];
+  'autoRetryDelay','maxRetries','logIntervalRunning','logIntervalOff','pzemReadRunning','energyCycleDay'];
 function snapOrig(){origFields={};fields.forEach(f=>{const el=$(f);origFields[f]=el?String(el.value):''});origTb=getTb();origMock=$('cMock').checked;origAutoStart=$('autoStartOnBoot').checked}
 function getTb(){let tb=0;for(let i=0;i<6;i++){if($('tb'+i)&&$('tb'+i).checked)tb|=(1<<i)}return tb}
 function isDirty(){for(const f of fields){const el=$(f);if(el&&String(el.value)!==String(origFields[f]??''))return true}if(getTb()!==origTb)return true;if($('cMock').checked!==origMock)return true;if($('autoStartOnBoot').checked!==origAutoStart)return true;if($('wifiSsid').value!==origWifiSsid||$('wifiPassword').value!==origWifiPassword)return true;return false}
@@ -1265,6 +1266,7 @@ $('btnSave').onclick=async()=>{const bad=validateAll();
   btn.disabled=false;btn.textContent='SAVE ALL SETTINGS';updateSummaries()};
 $('cMock').addEventListener('change',()=>{syncMockUI();setDirtyState();feed($('cMock').checked?'Test readings ON (save to apply)':'Test readings OFF (save to apply)')});
 $('autoStartOnBoot').addEventListener('change',()=>{setDirtyState();feed($('autoStartOnBoot').checked?'Auto-start on power-up ON (save to apply)':'Auto-start on power-up OFF (save to apply)')});
+$('energyCycleDay').addEventListener('change',()=>{setDirtyState();feed('Energy reset day set to '+$('energyCycleDay').value+' (save to apply)')});
 $('cMockProfile').addEventListener('change',()=>{fetch('/settings/api?mockProfile='+$('cMockProfile').value,{method:'POST'}).then(()=>feed('✓ Profile applied','good'));$('cMock').checked=true;syncMockUI();setDirtyState();$('testBanner').style.display='block'});
 function fmtDur(s){s=Math.floor(Number(s)||0);if(s<0)s=0;const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),sec=s%60;if(d>0)return d+'d '+h+'h '+m+'m';if(h>0)return h+'h '+m+'m';if(m>0)return m+'m '+sec+'s';return sec+'s'}
 async function loadUptime(){try{const s=await(await fetch('/status')).json();const el=$('setUptime');if(el)el.textContent=fmtDur(s.uptimeSec)||'just started'}catch(e){}}
@@ -1310,6 +1312,7 @@ const TIPS={
   logIntervalRunning:'How often (in seconds) readings are saved to flash while the pump is running.',
   logIntervalOff:'How often (in seconds) readings are saved to flash while the pump is off.',
   pzemReadRunning:'How often (in seconds) the controller polls the PZEM power meter while running.',
+  energyCycleDay:'Day of month to reset the energy accumulator (e.g. your bill cycle date). 0 disables automatic reset. Requires correct time.',
   wifiSsid:'WiFi network name (SSID) the controller connects to. Leave blank to restore built-in default.',
   wifiPassword:'WiFi password stored locally in EEPROM on the device.',
   tb0:'Automatically retry after Restart delay when an overload trip occurs.',
