@@ -54,24 +54,26 @@ struct __attribute__((packed)) LogEntry {
 // STATUS CODES (LogEntry.states byte)
 // ============================================
 #define SC_OFF                       0
-// STARTING (1-6)
+// STARTING (1-4: App, Schedule, Wall, Boot)
 #define SC_STARTING_MANUAL           1
 #define SC_STARTING_SCHEDULE         2
 #define SC_STARTING_PHYSICAL         3
-#define SC_STARTING_RETRY_MANUAL     4
-#define SC_STARTING_RETRY_SCHED      5
-#define SC_STARTING_RETRY_PHYS       6
-// RUNNING (7-16)
-#define SC_RUNNING_MANUAL            7
-#define SC_RUNNING_SCHEDULE          8
-#define SC_RUNNING_PHYSICAL          9
-#define SC_RUNNING_RETRY_MANUAL      10
-#define SC_RUNNING_RETRY_SCHED       11
-#define SC_RUNNING_RETRY_PHYS        12
-#define SC_RUNNING_MERGED_MANUAL     13
-#define SC_RUNNING_MERGED_PHYS       14
-#define SC_RUNNING_RETRY_MERGE_MANUAL 15
-#define SC_RUNNING_RETRY_MERGE_PHYS  16
+#define SC_STARTING_BOOT             4
+// STARTING RETRY (5-8)
+#define SC_STARTING_RETRY_MANUAL     5
+#define SC_STARTING_RETRY_SCHED      6
+#define SC_STARTING_RETRY_PHYS       7
+#define SC_STARTING_RETRY_BOOT       8
+// RUNNING (9-12)
+#define SC_RUNNING_MANUAL            9
+#define SC_RUNNING_SCHEDULE          10
+#define SC_RUNNING_PHYSICAL          11
+#define SC_RUNNING_BOOT              12
+// RUNNING RETRY (13-16)
+#define SC_RUNNING_RETRY_MANUAL      13
+#define SC_RUNNING_RETRY_SCHED       14
+#define SC_RUNNING_RETRY_PHYS        15
+#define SC_RUNNING_RETRY_BOOT        16
 // STOPPING (17-20)
 #define SC_STOPPING_MANUAL           17
 #define SC_STOPPING_SCHEDULE         18

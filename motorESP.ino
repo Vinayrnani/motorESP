@@ -232,16 +232,16 @@ bool maxRunTimeStop = false;  // true when pump was stopped due to max run time 
 #define START_KIND_MANUAL   1
 #define START_KIND_SCHEDULE 2
 #define START_KIND_RETRY    3
+#define START_KIND_BOOT     4
 #define START_REASON_NONE     0
 #define START_REASON_MANUAL   1
 #define START_REASON_SCHEDULE 2
 #define START_REASON_PHYSICAL 3
+#define START_REASON_BOOT     4
 uint8_t lastStartReason = START_REASON_NONE; // how the current/last run started
 uint8_t lastTripCode = SC_TRIPPED_OC;        // trip code of the current TRIPPED state
 uint8_t currentStopCode = SC_STOPPING_MANUAL;// stop reason while ST_STOPPING
-bool startWasRetry = false;                  // last start came from auto-retry
-bool runIsMerged = false;                    // schedule adopted an already-running pump
-bool prevRunMerged = false;                  // run before the trip was merged (for retry-after-merge codes)
+bool startWasRetry = false;                  // last start came from auto-retry (keeps pre-trip reason)
 uint8_t startBlockReason = 0;                // debug: why last startPump() returned false
 bool settingsDirty = false;                  // true when in-memory settings differ from EEPROM
 
@@ -608,10 +608,11 @@ bool startPump(uint8_t kind) {
   if (kind == START_KIND_RETRY) {
     startWasRetry = true;          // keep lastStartReason from the pre-trip run
   } else {
-    lastStartReason = (kind == START_KIND_SCHEDULE) ? START_REASON_SCHEDULE : START_REASON_MANUAL;
+    if (kind == START_KIND_SCHEDULE) lastStartReason = START_REASON_SCHEDULE;
+    else if (kind == START_KIND_BOOT) lastStartReason = START_REASON_BOOT;
+    else lastStartReason = START_REASON_MANUAL;
     startWasRetry = false;
   }
-  runIsMerged = false;
   startVerifySecond = false;
   ctCheckPending = false;
   maxRunTimeStop = false;
@@ -673,7 +674,6 @@ void tripPump(uint8_t tripVal) {
     case STATE_START_FAIL:       lastTripCode = SC_TRIPPED_STARTFAIL; break;
   }
   logPumpData(pzem, currentStatusCode(), 0);  // force-log trip action
-  prevRunMerged = runIsMerged;
 
   // Fast fault tracking: recurred within FAST_FAULT_WINDOW of previous trip
   if (lastTripTime != 0 && (now - lastTripTime) < FAST_FAULT_WINDOW) {
@@ -716,8 +716,6 @@ void resetTrips() {
   startVerifySecond = false;
   ctCheckPending = false;
   ctRestoreSince = 0;  // operator reset starts a clean CT auto-restore debounce
-  runIsMerged = false;
-  prevRunMerged = false;
   saveActiveTrips();
   logPumpData(pzem, currentStatusCode(), 0);  // force-log reset action
 }
@@ -767,7 +765,6 @@ void runStateMachine() {
         powerRestored = false;
         lastStartReason = START_REASON_PHYSICAL;
         startWasRetry = false;
-        runIsMerged = false;
         startedWithoutMeter = false;
         scheduleForceOff = false;
         pumpState = ST_RUNNING;
@@ -971,24 +968,26 @@ void runStateMachine() {
 // ============================================
 // LOGGING
 // ============================================
+static uint8_t reasonIndex() {
+  // 0=manual/app, 1=schedule, 2=physical/wall, 3=boot
+  if (lastStartReason == START_REASON_SCHEDULE) return 1;
+  if (lastStartReason == START_REASON_PHYSICAL) return 2;
+  if (lastStartReason == START_REASON_BOOT) return 3;
+  return 0; // MANUAL or NONE
+}
+
 uint8_t currentStatusCode() {
   switch (pumpState) {
     case ST_OFF: return SC_OFF;
     case ST_STARTING: {
-      uint8_t base = SC_STARTING_MANUAL;
-      if (lastStartReason == START_REASON_SCHEDULE) base = SC_STARTING_SCHEDULE;
-      else if (lastStartReason == START_REASON_PHYSICAL) base = SC_STARTING_PHYSICAL;
-      if (startWasRetry) base += 3;  // 4/5/6 retry variants
+      uint8_t base = SC_STARTING_MANUAL + reasonIndex(); // 1-4
+      if (startWasRetry) base = (uint8_t)(SC_STARTING_RETRY_MANUAL + reasonIndex()); // 5-8
       return base;
     }
     case ST_RUNNING: {
-      uint8_t reason = (lastStartReason == START_REASON_SCHEDULE) ? START_REASON_SCHEDULE
-                      : (lastStartReason == START_REASON_PHYSICAL) ? START_REASON_PHYSICAL
-                      : START_REASON_MANUAL;
-      if (runIsMerged) return SC_RUNNING_MERGED_MANUAL + (reason - START_REASON_MANUAL);        // 13/14
-      if (startWasRetry && prevRunMerged) return SC_RUNNING_RETRY_MERGE_MANUAL + (reason - START_REASON_MANUAL); // 15/16
-      if (startWasRetry) return SC_RUNNING_RETRY_MANUAL + (reason - START_REASON_MANUAL);       // 10/11/12
-      return SC_RUNNING_MANUAL + (reason - START_REASON_MANUAL);                                // 7/8/9
+      uint8_t idx = reasonIndex();
+      if (startWasRetry) return (uint8_t)(SC_RUNNING_RETRY_MANUAL + idx); // 13-16
+      return (uint8_t)(SC_RUNNING_MANUAL + idx); // 9-12
     }
     case ST_STOPPING: return currentStopCode;
     case ST_TRIPPED: return lastTripCode;
@@ -1043,13 +1042,16 @@ void handleSchedule() {
           }
         }
       }
-      } else if (pumpState == ST_RUNNING || pumpState == ST_STARTING) {
-        // Schedule merges an existing run: adopt ownership
-        if (lastStartReason != START_REASON_SCHEDULE) runIsMerged = true;
+    } else if (pumpState == ST_RUNNING || pumpState == ST_STARTING) {
+      // Validation: only a schedule-started run is "owned" by schedule windows.
+      // Do NOT merge/take over App/Wall/Boot runs (schedules must not merge).
+      if (lastStartReason == START_REASON_SCHEDULE) {
         for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
           if (schEnabled[i] && isScheduleWindow(i)) schWasRunning[i] = true;
         }
       }
+      // else: schedule window active but pump running for another reason -> skip (no merge, no ownership)
+    }
   } else {
     bool anyWasRunning = false;
     for (uint8_t i = 0; i < NUM_SCHEDULES; i++) anyWasRunning |= schWasRunning[i];
@@ -1344,6 +1346,8 @@ void handleControl() {
   if (action == "start") {
     if (activeTrips || permanentLockout) {
       server.send(200, "text/plain", "BLOCKED: active trip — reset first");
+    } else if (pumpMode == PUMP_MODE_SCHEDULE && isAnyScheduleWindow()) {
+      server.send(200, "text/plain", "BLOCKED: schedule is active");
     } else {
       scheduleForceOff = false;
       if (startPump(START_KIND_MANUAL)) {
@@ -1717,7 +1721,7 @@ void loop() {
         if (bootAutoStartReadySince == 0) bootAutoStartReadySince = now;
         if ((now - bootAutoStartReadySince) >= 5000UL) {
           bootAutoStartDone = true;  // once per boot, even if start fails
-          startPump(START_KIND_MANUAL);
+          startPump(START_KIND_BOOT);
         }
       }
     }
