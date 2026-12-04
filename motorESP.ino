@@ -1043,14 +1043,12 @@ void handleSchedule() {
         }
       }
     } else if (pumpState == ST_RUNNING || pumpState == ST_STARTING) {
-      // Validation: only a schedule-started run is "owned" by schedule windows.
-      // Do NOT merge/take over App/Wall/Boot runs (schedules must not merge).
-      if (lastStartReason == START_REASON_SCHEDULE) {
-        for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
-          if (schEnabled[i] && isScheduleWindow(i)) schWasRunning[i] = true;
-        }
+      // Schedule window merges into an already-running App/Wall/Boot run:
+      // adopt ownership so the schedule stops at window end (no merge status code, source stays original).
+      // Schedule-on-schedule overlap is prevented by validation; runtime just keeps active-slot markers in sync.
+      for (uint8_t i = 0; i < NUM_SCHEDULES; i++) {
+        if (schEnabled[i] && isScheduleWindow(i)) schWasRunning[i] = true;
       }
-      // else: schedule window active but pump running for another reason -> skip (no merge, no ownership)
     }
   } else {
     bool anyWasRunning = false;

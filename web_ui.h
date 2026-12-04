@@ -395,20 +395,39 @@ $('schSyncBtn').onclick=async()=>{
 };
 $('schSaveBtn').onclick=async()=>{
   const p=new URLSearchParams();
+  const items=[];
   for(let i=0;i<3;i++){
     const en=$('mSchEn'+i);if(!en)continue;
     const startMins=hhmmToMins($('mSchSt'+i).value);
     const durMins=hhmmToMins($('mSchDur'+i).value);
+    let days=0;document.querySelectorAll('.sch-days[data-i="'+i+'"] .sch-day.active').forEach(c=>days|=parseInt(c.dataset.bit));
+    days=days||0x7F;
     if(en.checked){
       if(durMins<=0){feed('Schedule '+(i+1)+': duration must be more than 0.','bad');return;}
       if(schMaxRunMin>0&&durMins>schMaxRunMin){feed('Schedule '+(i+1)+': duration ('+durMins+' min) is more than max run time ('+schMaxRunMin+' min).','bad');return;}
     }
-    const stopMins=(startMins+durMins)%1440;
-    p.append('sch'+i+'Enabled',en.checked?'1':'0');
-    p.append('sch'+i+'StartH',Math.floor(startMins/60));p.append('sch'+i+'StartM',startMins%60);
-    p.append('sch'+i+'StopH',Math.floor(stopMins/60));p.append('sch'+i+'StopM',stopMins%60);
-    let days=0;document.querySelectorAll('.sch-days[data-i="'+i+'"] .sch-day.active').forEach(c=>days|=parseInt(c.dataset.bit));
-    p.append('sch'+i+'Days',days||0x7F);
+    items.push({i,en:en.checked,startMins,durMins,days});
+  }
+  function windowsOverlap(s1,d1,s2,d2){
+    function parts(s,d){if(d<=0)return[];if(s+d<=1440)return[[s,s+d]];return[[s,1440],[0,(s+d)%1440]];}
+    const a=parts(s1,d1),b=parts(s2,d2);
+    for(const p of a)for(const q of b){if(p[0]<q[1]&&q[0]<p[1])return true;}return false;
+  }
+  for(let a=0;a<items.length;a++){
+    for(let b=a+1;b<items.length;b++){
+      const A=items[a],B=items[b];
+      if(!A.en||!B.en)continue;
+      if((A.days&B.days)!==0 && windowsOverlap(A.startMins,A.durMins,B.startMins,B.durMins)){
+        feed('Schedule '+(A.i+1)+' and '+(B.i+1)+' overlap on the same day. Change one of them.','bad');return;
+      }
+    }
+  }
+  for(const it of items){
+    const stopMins=(it.startMins+it.durMins)%1440;
+    p.append('sch'+it.i+'Enabled',it.en?'1':'0');
+    p.append('sch'+it.i+'StartH',Math.floor(it.startMins/60));p.append('sch'+it.i+'StartM',it.startMins%60);
+    p.append('sch'+it.i+'StopH',Math.floor(stopMins/60));p.append('sch'+it.i+'StopM',stopMins%60);
+    p.append('sch'+it.i+'Days',it.days);
   }
   try{
     const r=await fetch('/settings/api?'+p.toString(),{method:'POST'});
@@ -421,6 +440,7 @@ function plainMsg(t){
   const m=String(t||'');
   if(m.indexOf('BLOCKED: active trip')>=0)return 'Start blocked — clear the safety stop first.';
   if(m.indexOf('BLOCKED: interlock')>=0)return 'Start blocked — wait until the pump is ready.';
+  if(m.indexOf('BLOCKED: schedule is active')>=0)return 'Start blocked — a schedule is active right now.';
   if(m.indexOf('BLOCKED: min run time')>=0)return 'Wait a little longer — the pump has not run long enough yet.';
   if(m.indexOf('BLOCKED: pump control is off')>=0)return 'Pump control is off. Switch the mode on to start.';
   if(m==='OK')return 'Done.';
