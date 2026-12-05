@@ -1114,8 +1114,8 @@ button.danger-arm{box-shadow:0 0 0 3px #fca5a5;animation:pulse-red 1s infinite;f
   <div class="hdr"><div class="hdr-logo">⚙️</div><h1>Pump Settings</h1></div>
   <div id="testBanner" class="banner-test" style="display:none">Test readings are ON</div>
 
-  <div class="sec open" id="secSafety">
-    <div class="sec-hdr" role="button" aria-expanded="true" onclick="toggleSec('secSafety')">
+  <div class="sec" id="secSafety">
+    <div class="sec-hdr" role="button" aria-expanded="false" onclick="toggleSec('secSafety')">
       <div class="sec-left">
         <div class="sec-icon" style="background:#dcfce7;color:#166534"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
         <div><div class="sec-title">Safety protections</div><div class="sec-sub">Overload, dry run, voltage, max run</div></div>
@@ -1325,7 +1325,7 @@ async function load(){const s=await(await fetch('/settings/api')).json();$('test
   loadCtMissing();loadUptime();}
 function feed(t,cls){const el=$('msg');el.textContent=t;el.className='msg '+(cls||'');clearTimeout(feed._t);feed._t=setTimeout(()=>{if(el.textContent===t){el.textContent='';el.className='msg'}},4000)}
 $('btnSave').onclick=async()=>{const bad=validateAll();
-  if(bad.length){feed('Please check: '+bad.join(', '),'bad');const first=fields.find(f=>{const e=$('err-'+f);return e&&e.classList.contains('on')});if(first)$(first).scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(bad.length){feed('Please check: '+bad.join(', '),'bad');const first=fields.find(f=>{const e=$('err-'+f);return e&&e.classList.contains('on')});if(first){const sec=$(first).closest('.sec');if(sec&&!sec.classList.contains('open')){document.querySelectorAll('.sec').forEach(s=>{s.classList.remove('open');const h=s.querySelector('.sec-hdr');if(h)h.setAttribute('aria-expanded','false')});sec.classList.add('open');const h=sec.querySelector('.sec-hdr');if(h)h.setAttribute('aria-expanded','true')}$(first).scrollIntoView({behavior:'smooth',block:'center'})}return}
   const btn=$('btnSave');btn.disabled=true;btn.textContent='Saving…';const p=new URLSearchParams();
   fields.forEach(f=>{if($(f))p.append(f,$(f).value)});p.append('mock',$('cMock').checked?'1':'0');p.append('tripBehavior',getTb());p.append('autoStartOnBoot',$('autoStartOnBoot').checked?'1':'0');
   const wc=$('wifiSsid').value!==origWifiSsid||$('wifiPassword').value!==origWifiPassword;
@@ -1351,8 +1351,17 @@ const bcd=$('btnClearData');bcd.onclick=()=>{if(bcd.dataset.armed==='1'){bcd.dat
 const bdf=$('btnDefaults');bdf.onclick=async()=>{if(bdf.dataset.armed!=='1'){bdf.dataset.armed='1';bdf.textContent='⚠ TAP AGAIN to reset';bdf.classList.add('danger-arm');clearTimeout(bdf._t);bdf._t=setTimeout(()=>{bdf.dataset.armed='0';bdf.textContent='↺ Reset to Defaults';bdf.classList.remove('danger-arm')},5000);return}
   bdf.dataset.armed='0';bdf.textContent='↺ Reset to Defaults';bdf.classList.remove('danger-arm');
   try{const r=await fetch('/settings/api?action=defaults',{method:'POST'});if(!r.ok)throw 0;feed('✓ Reset to defaults','good');await load()}catch(e){feed('✗ Failed','bad')}};
-const brt=$('btnRestart');if(brt)brt.onclick=()=>{if(brt.dataset.armed!=='1'){brt.dataset.armed='1';brt.textContent='⚠ Tap again to restart';brt.classList.add('danger-arm');clearTimeout(brt._t);brt._t=setTimeout(()=>{brt.dataset.armed='0';brt.textContent='↻ Restart Controller';brt.classList.remove('danger-arm')},5000);return}brt.dataset.armed='0';brt.textContent='↻ Restarting…';brt.classList.remove('danger-arm');brt.disabled=true;fetch('/reboot').then(()=>feed('↻ Restarting…','info')).catch(()=>{feed('↻ Restarting…','info')})};
-const brb=$('btnReboot');if(brb)brb.onclick=async()=>{if(brb.dataset.armed!=='1'){brb.dataset.armed='1';brb.textContent='⚠ Tap again to restart';brb.classList.add('danger-arm');clearTimeout(brb._t);brb._t=setTimeout(()=>{brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm')},5000);return}brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm');try{if(!(await saveWifi())){feed('✗ WiFi save failed — not restarting','bad');return}feed('↻ Saved — restarting…');await fetch('/reboot')}catch(e){feed('✗ Save failed — not restarting','bad')}};
+function rebootCountdown(btn,idleLabel,label){
+  btn.disabled=true;let left=10;btn.textContent='↻ Restarting… '+left+'s';feed(label,'info');
+  const rt=setInterval(()=>{left--;btn.textContent=left>0?('↻ Restarting… '+left+'s'):'↻ Reconnecting…';
+    if(left<=0){clearInterval(rt);
+      const deadline=Date.now()+30000;
+      (function poll(){fetch('/status',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;window.location.href='/';}).catch(()=>{if(Date.now()<deadline){btn.textContent='↻ Waiting for controller…';setTimeout(poll,2000);}else{btn.disabled=false;btn.textContent=idleLabel;feed('Controller not reachable at this address. If WiFi changed, connect to the new network and open the controller.','bad');}})})();
+    }
+  },1000);
+}
+const brt=$('btnRestart');if(brt)brt.onclick=()=>{if(brt.dataset.armed!=='1'){brt.dataset.armed='1';brt.textContent='⚠ Tap again to restart';brt.classList.add('danger-arm');clearTimeout(brt._t);brt._t=setTimeout(()=>{brt.dataset.armed='0';brt.textContent='↻ Restart Controller';brt.classList.remove('danger-arm')},5000);return}clearTimeout(brt._t);brt.dataset.armed='0';brt.classList.remove('danger-arm');fetch('/reboot').catch(()=>{});rebootCountdown(brt,'↻ Restart Controller','↻ Restarting… redirecting to Control page');};
+const brb=$('btnReboot');if(brb)brb.onclick=async()=>{if(brb.dataset.armed!=='1'){brb.dataset.armed='1';brb.textContent='⚠ Tap again to restart';brb.classList.add('danger-arm');clearTimeout(brb._t);brb._t=setTimeout(()=>{brb.dataset.armed='0';brb.textContent='↻ Restart to apply';brb.classList.remove('danger-arm')},5000);return}clearTimeout(brb._t);brb.dataset.armed='0';brb.classList.remove('danger-arm');try{if(!(await saveWifi())){feed('✗ WiFi save failed — not restarting','bad');return}fetch('/reboot').catch(()=>{});rebootCountdown(brb,'↻ Restart to apply','↻ Saved — restarting… redirecting to Control page');}catch(e){feed('✗ Save failed — not restarting','bad')}};
 $('pwToggle').onclick=()=>{const p=$('wifiPassword');const show=p.type==='password';p.type=show?'text':'password';$('pwToggle').textContent=show?'Hide':'Show'};
 fields.forEach(f=>{const el=$(f);if(!el)return;el.addEventListener('input',()=>{validateField(f);setDirtyState()});el.addEventListener('change',()=>{validateField(f);setDirtyState()})});
 for(let i=0;i<6;i++){const cb=$('tb'+i);if(cb)cb.addEventListener('change',setDirtyState)}
