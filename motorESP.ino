@@ -627,12 +627,12 @@ bool startPump(uint8_t kind) {
   if (activeTrips || permanentLockout) { startBlockReason = 1; return false; }
   if (now < startFailBlockUntil) { startBlockReason = 2; return false; }
   if (now < voltageLockUntil) { startBlockReason = 3; return false; }
-  if (powerRestored && kind != START_KIND_MANUAL) { startBlockReason = 4; return false; }
+  if (powerRestored && kind != START_KIND_MANUAL && kind != START_KIND_BOOT) { startBlockReason = 4; return false; }
   if (lastStopTime && (now - lastStopTime) < MIN_OFF_TIME) { startBlockReason = 5; return false; }
   if (pzem.valid && pzem.voltage >= VOLT_CRITICAL) { startBlockReason = 7; return false; }
   startedWithoutMeter = (!useMockPZEM && !pzem.valid);
 
-  if (kind == START_KIND_MANUAL) powerRestored = false;
+  if (kind == START_KIND_MANUAL || kind == START_KIND_BOOT) powerRestored = false;
   if (kind == START_KIND_RETRY) {
     startWasRetry = true;          // keep lastStartReason from the pre-trip run
   } else {
@@ -1262,7 +1262,7 @@ void handleStatus() {
 
   char json[1500];  // fixed buffer — no String concatenation, no heap fragmentation (Item 1)
   snprintf(json, sizeof(json),
-    "{\"voltage\":%.1f,\"current\":%.1f,\"power\":%.1f,\"energyKwh\":%.2f,"
+    "{\"voltage\":%.1f,\"current\":%.3f,\"power\":%.1f,\"energyKwh\":%.2f,"
     "\"frequency\":%.1f,\"pf\":%.2f,\"pzemValid\":%d,"
     "\"pumpState\":\"%s\",\"pumpStateRaw\":%d,\"statusCode\":%d,"
     "\"pumpMode\":%d,\"trips\":%u,\"tripNames\":\"%s\","

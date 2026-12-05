@@ -534,7 +534,8 @@ setInterval(renderClock,1000);
 
 async function refresh(){
   try{
-    const s=await(await fetch('/status')).json();
+    const ac=new AbortController();const _ft=setTimeout(()=>ac.abort(),8000);
+    const s=await(await fetch('/status',{signal:ac.signal})).json();clearTimeout(_ft);
     S=s;pollTime=Date.now();calcTimers(s);syncClock(s);
     $('subLine').textContent='Version '+s.version+(s.mock?'':' · '+(s.rssi>-80?'signal good':'signal weak'));
     $('testBanner').classList.toggle('on',s.mock);
@@ -675,10 +676,17 @@ function tickLocal(){
   calcTimers(L);
   refreshButtons(L);updateHeroTags(L);updateReasonPanel(L);
 }
-const NORMAL_POLL_MS=8000,CT_POLL_MS=1000;
-let pollTimer=null;
-function reschedule(){clearTimeout(pollTimer);pollTimer=setTimeout(function(){refresh();reschedule()},$('ctAsk').classList.contains('on')?CT_POLL_MS:NORMAL_POLL_MS)}
-reschedule();refresh();setInterval(tickLocal,1000);
+const CT_POLL_MS=1000,FAST_POLL_MS=2000,SLOW_POLL_MS=5000;
+let pollTimer=null,lastActiveSeen=0;
+function desiredPollMs(){
+  if($('ctAsk').classList.contains('on')) return CT_POLL_MS;
+  const st=S?S.pumpState:'';
+  if(st==='RUNNING'||st==='STARTING'||st==='STOPPING'){ lastActiveSeen=Date.now(); return FAST_POLL_MS; }
+  if(lastActiveSeen && (Date.now()-lastActiveSeen) < 5000) return FAST_POLL_MS;
+  return SLOW_POLL_MS;
+}
+function reschedule(){clearTimeout(pollTimer);pollTimer=setTimeout(async function(){await refresh();reschedule()},desiredPollMs())}
+refresh().then(reschedule);setInterval(tickLocal,1000);
 document.addEventListener('touchstart',function(e){var t=e.target.closest?e.target.closest('.info-tip'):null;if(t){e.preventDefault();var tips=document.querySelectorAll('.info-tip');for(var i=0;i<tips.length;i++){if(tips[i]===t){openTipIdx=(openTipIdx===i)?-1:i;break}}applyTip()}else{openTipIdx=-1;applyTip()}},{passive:false});
 document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.info-tip'))){openTipIdx=-1;applyTip()}});
 $('timerInfo').addEventListener('click',function(e){

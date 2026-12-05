@@ -214,8 +214,9 @@ void initLogging(uint8_t bootId) {
 }
 
 bool logPumpData(const PZEMData &data, uint8_t states, unsigned long forceInterval) {
+  bool stateChanged = (states != lastLoggedStates);
   bool significant = false;
-  if (states != lastLoggedStates) significant = true;
+  if (stateChanged) significant = true;
   else if (lastLogTime == 0 || (millis() - lastLogTime >= forceInterval)) significant = true;
 
   if (!significant) return false;
@@ -239,6 +240,34 @@ bool logPumpData(const PZEMData &data, uint8_t states, unsigned long forceInterv
   entry.pf = (uint8_t)(data.pf * 100.0f + 0.5f);
   entry.states = states;
   entry.bootId = currentBootId;
+
+  // Skip periodic duplicate: same values as previous entry (timestamp/energyDelta ignored).
+  // Action/state changes are always logged (stateChanged path above).
+  // Force log if accumulated energy delta > 150Wh so energy is never lost.
+  if (!stateChanged && forceInterval > 0 && lastLoggedStates != 0xFF) {
+    LogEntry prev;
+    prev.voltage = (uint8_t)constrain((int)(lastLoggedPZEM.voltage - 200.0f + 0.5f), 0, 255);
+    prev.current = (uint16_t)(lastLoggedPZEM.current * 10.0f + 0.5f);
+    prev.pf = (uint8_t)(lastLoggedPZEM.pf * 100.0f + 0.5f);
+    prev.states = lastLoggedStates;
+    prev.bootId = currentBootId;
+    bool sameReading = (entry.voltage == prev.voltage &&
+                        entry.current == prev.current &&
+                        entry.pf == prev.pf &&
+                        entry.states == prev.states &&
+                        entry.bootId == prev.bootId);
+    if (sameReading && entry.energyDelta <= 150) {
+      // Keep boot session duration fresh (SAT chain / UI timestamps rely on it).
+      for (int i = 0; i < bootSessionCount; i++) {
+        if (bootSessions[i].bootId == currentBootId) {
+          if (entry.timeSec > bootSessions[i].duration) bootSessions[i].duration = entry.timeSec;
+          break;
+        }
+      }
+      lastLogTime = millis(); // defer next check by full interval
+      return false;
+    }
+  }
 
   int curIdx = -1;
   for (int i = 0; i < bootSessionCount; i++) {
